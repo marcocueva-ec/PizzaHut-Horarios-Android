@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ph_red">#EE3124</color>
+    <color name="ph_red_dark">#C81E17</color>
+    <color name="ph_dark">#18181B</color>
+    <color name="white">#FFFFFF</color>
+</resources>

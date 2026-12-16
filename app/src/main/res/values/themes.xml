@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PizzaHutHorarios" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/ph_red</item>
+        <item name="colorPrimaryDark">@color/ph_red_dark</item>
+        <item name="colorAccent">@color/ph_red</item>
+        <item name="android:statusBarColor">@color/ph_red_dark</item>
+        <item name="android:navigationBarColor">@color/ph_dark</item>
+    </style>
+</resources>

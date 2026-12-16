@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+<title>Gestor de Horarios — Pizza Hut</title>
+<style>
+  :root {
+    --ph-red: #EE3124;
+    --ph-red-dark: #C81E17;
+    --ph-red-soft: #FEF2F2;
+    --bg: #F4F4F5;
+    --surface: #FFFFFF;
+    --surface-2: #FAFAFA;
+    --ink: #18181B;
+    --muted: #52525B;
+    --border: #E4E4E7;
+    --green: #15803D;
+    --green-bg: #F0FDF4;
+    --amber: #B45309;
+    --amber-bg: #FFFBEB;
+    --blue: #1D4ED8;
+    --blue-bg: #EFF6FF;
+    --purple: #6D28D9;
+    --purple-bg: #F5F3FF;
+    --radius: 12px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    padding-bottom: 48px;
+  }
+
+  /* Header */
+  header {
+    background: var(--ink);
+    color: #FFFFFF;
+    padding: 14px 16px;
+    border-bottom: 4px solid var(--ph-red);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  }
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--ph-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #FFF;
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: #A1A1AA;
+  }
+  .meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #27272A;
+    color: #E4E4E7;
+    border: 1px solid #3F3F46;
+  }
+  .pill-variant {
+    background: rgba(238, 49, 36, 0.22);
+    border-color: var(--ph-red);
+    color: #FECACA;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1440px;
+    margin: 14px auto;
+    padding: 0 12px;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 9px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--ph-red);
+    color: #FFFFFF;
+    border-color: var(--ph-red-dark);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--ph-red-dark); }
+  .btn-dark {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+  }
+  .btn-warn {
+    background: #FEF3C7;
+    color: #92400E;
+    border-color: #F59E0B;
+  }
+  .btn-danger {
+    background: #FEE2E2;
+    color: #B91C1C;
+    border-color: #FCA5A5;
+  }
+  .btn-sm {
+    padding: 5px 8px;
+    font-size: 11px;
+    border-radius: 7px;
+  }
+
+  /* Special Days & Rules Strip */
+  .strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+  .strip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .strip-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .day-toggle {
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .day-toggle.active {
+    background: #FEF3C7;
+    border-color: #D97706;
+    color: #92400E;
+  }
+  .rule-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    border: 1px solid #BFDBFE;
+  }
+  .toggle-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Validation Box */
+  .validation-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .validation-panel.ok {
+    background: var(--green-bg);
+    border-color: #86EFAC;
+  }
+  .validation-panel.warn {
+    background: var(--amber-bg);
+    border-color: #FCD34D;
+  }
+  .validation-title {
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .validation-list {
+    margin-top: 6px;
+    padding-left: 18px;
+    font-size: 12px;
+    color: #78350F;
+  }
+  .validation-list li { margin-bottom: 3px; }
+
+  /* Emergency Diff Banner */
+  .diff-banner {
+    display: none;
+    background: #EFF6FF;
+    border: 1px solid #93C5FD;
+    color: #1E3A8A;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+  .diff-banner.show { display: block; }
+  .diff-banner ul { margin-top: 6px; padding-left: 18px; }
+
+  /* Schedule Card & Table */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 11px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header h2 {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 820px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 8px 6px;
+    vertical-align: middle;
+    text-align: center;
+  }
+  th:last-child, td:last-child { border-right: none; }
+  thead th {
+    background: #18181B;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px 6px;
+  }
+  thead th.weekend { background: #27272A; }
+  thead th.special-day { background: #92400E; }
+
+  .sticky-col {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 5;
+    text-align: left;
+    min-width: 215px;
+    max-width: 245px;
+    padding: 8px 10px;
+    box-shadow: 2px 0 4px rgba(0,0,0,0.04);
+  }
+  thead th.sticky-col {
+    background: #18181B;
+    z-index: 6;
+  }
+
+  .emp-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .badge-cajero { background: #DBEAFE; color: #1E40AF; }
+  .badge-masa { background: #FCE7F3; color: #9D174D; }
+  .badge-ext { background: #FEF3C7; color: #92400E; }
+  .badge-mgmt { background: #E4E4E7; color: #27272A; }
+
+  .emp-stats {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hours-ok { color: var(--green); font-weight: 800; }
+  .hours-warn { color: var(--amber); font-weight: 800; }
+  .emp-actions {
+    margin-top: 6px;
+    display: flex;
+    gap: 5px;
+  }
+
+  /* Shift Cells */
+  td.shift-cell {
+    cursor: pointer;
+    min-width: 96px;
+    transition: background 0.15s ease;
+    position: relative;
+  }
+  td.shift-cell:hover { background: #F4F4F5; }
+
+  .shift-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 6px 5px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 700;
+    gap: 2px;
+  }
+  .shift-time { font-size: 11px; font-weight: 800; letter-spacing: -0.2px; }
+  .shift-tag { font-size: 10px; opacity: 0.9; font-weight: 700; }
+  .shift-hrs { font-size: 9px; opacity: 0.75; }
+
+  .st-libre { background: #F4F4F5; color: #71717A; border-color: #E4E4E7; }
+  .st-permiso { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+  .st-pedido { background: #DBEAFE; color: #1E3A8A; border-color: #93C5FD; }
+  .st-manana { background: #ECFDF5; color: #065F46; border-color: #6EE7B7; }
+  .st-mediodia { background: #F0F9FF; color: #075985; border-color: #7DD3FC; }
+  .st-tarde { background: #F5F3FF; color: #5B21B6; border-color: #C4B5FD; }
+  .st-cierre { background: #FEF2F2; color: #991B1B; border-color: #FCA5A5; }
+  .st-custom { background: #F3F4F6; color: #1F2937; border-color: #D1D5DB; }
+
+  /* Real-time change highlight animation */
+  @keyframes phFlash {
+    0% { background-color: rgba(238, 49, 36, 0.34); transform: scale(1.03); }
+    60% { background-color: rgba(238, 49, 36, 0.14); transform: scale(1); }
+    100% { background-color: transparent; }
+  }
+  .cell-changed {
+    animation: phFlash 1.25s ease-out;
+  }
+  .cell-changed .shift-pill {
+    box-shadow: 0 0 0 2px var(--ph-red);
+  }
+
+  .day-sub {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    color: #D4D4D8;
+    margin-top: 2px;
+  }
+  .coverage-row td {
+    background: var(--surface-2);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 6px 4px;
+  }
+  .cov-ok { color: var(--green); }
+  .cov-bad { color: var(--ph-red-dark); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 24, 27, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    width: 100%;
+    max-width: 600px;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    padding: 14px 16px;
+    background: var(--ink);
+    color: #FFF;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .modal-head h3 { font-size: 15px; font-weight: 800; }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: #FFF;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 6px;
+  }
+  .modal-body { padding: 14px 16px; }
+  .modal-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: var(--surface-2);
+    position: sticky;
+    bottom: 0;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #D4D4D8;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #FFF;
+    color: var(--ink);
+  }
+  .section-title {
+    font-size: 12px;
+    font-weight: 800;
+    margin: 12px 0 6px;
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .help-text {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Unavailability Matrix */
+  .matrix-table {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .matrix-table th, .matrix-table td {
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+  .slot-btn {
+    width: 100%;
+    padding: 6px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--green-bg);
+    color: var(--green);
+  }
+  .slot-btn.blocked {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-color: #FCA5A5;
+  }
+
+  .perm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 6px;
+  }
+  .perm-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+  .perm-item label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .perm-item input[type="text"] {
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px 6px;
+    font-size: 11px;
+    border: 1px solid #D4D4D8;
+    border-radius: 5px;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .preset-btn {
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .preset-btn small {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .preset-btn:hover { border-color: var(--ph-red); background: var(--ph-red-soft); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: var(--ink);
+    color: #FFF;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    z-index: 200;
+    transition: transform 0.25s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media print {
+    header, .toolbar, .strip, .emp-actions, .diff-banner, .toast { display: none !important; }
+    body { background: #FFF; padding: 0; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
+    .sticky-col { position: static; box-shadow: none; }
+    table { min-width: 0; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-mark">PH</div>
+      <div>
+        <h1>Gestor de Horarios — Pizza Hut</h1>
+        <div class="brand-sub">Personal base · Pedidos · Clases · Rotación justa</div>
+      </div>
+    </div>
+    <div class="meta-pills">
+      <span class="pill" id="weekPill">Semana #1</span>
+      <span class="pill pill-variant" id="variantPill">Variante #1 · 0 cambios</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="runAutoGenerate()">🎲 Generar Horario Automático</button>
+    <button class="btn" id="btnPrevVariant" onclick="restorePreviousVariant()" disabled>↩️ Variante Anterior</button>
+    <button class="btn btn-dark" onclick="nextWeekRotation()">⏭️ Siguiente Semana</button>
+    <button class="btn btn-warn" onclick="openEmergencyModal()">🚨 Reajuste de Urgencia</button>
+    <button class="btn" onclick="openEmployeeModal(null)">➕ Agregar Personal</button>
+    <button class="btn" onclick="exportToCSV()">📊 Exportar CSV</button>
+    <button class="btn" onclick="printSchedule()">🖨️ Imprimir / PDF</button>
+    <button class="btn btn-danger" onclick="resetAllData()">🔄 Restablecer</button>
+  </div>
+
+  <!-- Special Days & Operational Rules -->
+  <div class="strip">
+    <div class="strip-group">
+      <span class="strip-label">⭐ Días Especiales (fin de mes / alta demanda):</span>
+      <div id="specialDaysWrap" class="strip-group"></div>
+    </div>
+    <div class="strip-group">
+      <span class="rule-chip">📦 Pedido Mar ~11:00</span>
+      <span class="rule-chip">📦 Pedido Vie ~09:00</span>
+      <label class="toggle-inline" title="Si solo hay 2 Maestros de Masa y ambos deben cerrar V-S-D, activa esto si deseas priorizar que roten un día libre en fin de semana.">
+        <input type="checkbox" id="chkMasaWeekendOff" onchange="toggleMasaWeekendOption()" />
+        Rotar libre fin de semana a Maestros Masa
+      </label>
+    </div>
+  </div>
+
+  <!-- Real-time Validation -->
+  <div id="validationPanel" class="validation-panel ok">
+    <div class="validation-title" id="validationTitle">✅ Verificando reglas...</div>
+    <ul id="validationList" class="validation-list"></ul>
+  </div>
+
+  <!-- Emergency Readjustment Diff -->
+  <div id="diffBanner" class="diff-banner"></div>
+
+  <!-- Base Staff Table -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Personal Base (Programación Automática)</h2>
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">Toca cualquier turno para editarlo manualmente</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="baseTableHead"></thead>
+        <tbody id="baseTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Management Reference Table -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Gerencia y Supervisión (Referencia fija — No modificada por el generador)</h2>
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">Gerente 40h · Asistente 40h · Líder de Turno 28h</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="mgmtTableHead"></thead>
+        <tbody id="mgmtTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Employee Config / Permissions / Add Modal -->
+<div class="modal-backdrop" id="employeeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="empModalTitle">Configurar Personal</h3>
+      <button class="modal-close" onclick="closeModal('employeeModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="empEditId" />
+      <div class="form-grid">
+        <div class="field">
+          <label>Nombre</label>
+          <input type="text" id="empName" placeholder="Ej. Cajero Apoyo Sur" />
+        </div>
+        <div class="field">
+          <label>Puesto</label>
+          <select id="empRole">
+            <option value="cajero">Cajero</option>
+            <option value="masa">Maestro de Masa</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Horas semanales meta</label>
+          <input type="number" id="empHours" min="4" max="48" step="0.5" value="28" />
+        </div>
+        <div class="field">
+          <label>Hora mínima de entrada (opcional)</label>
+          <input type="time" id="empMinStart" />
+        </div>
+        <div class="field">
+          <label>Origen del personal</label>
+          <select id="empOrigin">
+            <option value="local">Equipo del Local</option>
+            <option value="externo">Apoyo de otro Pizza Hut</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">Horarios de clases / No disponible</div>
+      <p class="help-text">Toca cada bloque para alternar entre <strong>Disponible</strong> (verde) y <strong>Bloqueado / Clases</strong> (rojo).</p>
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Día</th>
+            <th>Mañana (09:00–13:00)</th>
+            <th>Tarde (13:00–17:30)</th>
+            <th>Noche / Cierre (17:30–23:30)</th>
+          </tr>
+        </thead>
+        <tbody id="unavailMatrixBody"></tbody>
+      </table>
+
+      <div class="section-title">Permisos anticipados esta semana</div>
+      <p class="help-text">Marca los días en los que este empleado pidió permiso o cambio con anticipación.</p>
+      <div id="permGrid" class="perm-grid"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('employeeModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEmployeeModal()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Emergency Readjustment Modal -->
+<div class="modal-backdrop" id="emergencyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🚨 Reajuste de Urgencia</h3>
+      <button class="modal-close" onclick="closeModal('emergencyModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="help-text">
+        Los días anteriores al día seleccionado quedarán <strong>congelados intactos</strong>. El sistema aplicará el imprevisto y recalculará automáticamente desde ese día hasta el domingo.
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label>¿Desde qué día ocurre la urgencia?</label>
+          <select id="emergDay"></select>
+        </div>
+        <div class="field">
+          <label>Personal afectado</label>
+          <select id="emergEmp"></select>
+        </div>
+        <div class="field">
+          <label>Acción en ese día</label>
+          <select id="emergAction">
+            <option value="permiso">Marcar Falta / Permiso de urgencia</option>
+            <option value="recalc">Solo recalcular desde este día</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Motivo (opcional)</label>
+          <input type="text" id="emergNote" placeholder="Ej. Emergencia médica" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('emergencyModal')">Cancelar</button>
+      <button class="btn btn-warn" onclick="applyEmergencyReadjustment()">Aplicar Reajuste</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manual Shift Edit Modal -->
+<div class="modal-backdrop" id="shiftModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3 id="shiftModalTitle">Editar Turno</h3>
+      <button class="modal-close" onclick="closeModal('shiftModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="smEmpId" />
+      <input type="hidden" id="smDayIdx" />
+      <input type="hidden" id="smIsMgmt" />
+      <div class="section-title" style="margin-top:0;">Turnos rápidos</div>
+      <div class="preset-grid" id="presetGrid"></div>
+      <div class="section-title">O horario personalizado</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Tipo</label>
+          <select id="smType">
+            <option value="WORK">Turno Laboral</option>
+            <option value="LIBRE">Día Libre</option>
+            <option value="PERMISO">Permiso</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Etiqueta</label>
+          <input type="text" id="smLabel" placeholder="Ej. Cierre / Pedido" />
+        </div>
+        <div class="field">
+          <label>Hora inicio</label>
+          <input type="time" id="smStart" value="10:00" />
+        </div>
+        <div class="field">
+          <label>Hora fin</label>
+          <input type="time" id="smEnd" value="15:30" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('shiftModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveShiftModal()">Guardar Turno</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = "pizzahut_horarios_android_v2";
+const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const DAYS_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const SLOTS = ["M", "T", "N"];
+
+const SHIFT_PRESETS = {
+  LIBRE:      { type: "LIBRE",   start: "",      end: "",      slot: "",  label: "LIBRE",       style: "st-libre" },
+  PERMISO:    { type: "PERMISO", start: "",      end: "",      slot: "",  label: "PERMISO",     style: "st-permiso" },
+  PEDIDO_MAR: { type: "WORK",    start: "10:30", end: "16:00", slot: "M", label: "Pedido 11h",  style: "st-pedido", isDelivery: true },
+  PEDIDO_VIE: { type: "WORK",    start: "09:00", end: "15:00", slot: "M", label: "Pedido 9h",   style: "st-pedido", isDelivery: true },
+  MANANA:     { type: "WORK",    start: "10:00", end: "15:30", slot: "M", label: "Mañana",      style: "st-manana" },
+  MEDIODIA:   { type: "WORK",    start: "12:30", end: "18:00", slot: "T", label: "Mediodía",    style: "st-mediodia" },
+  TARDE:      { type: "WORK",    start: "14:30", end: "20:00", slot: "T", label: "Tarde",       style: "st-tarde" },
+  CIERRE:     { type: "WORK",    start: "17:30", end: "23:00", slot: "N", label: "Cierre",      style: "st-cierre", isClosing: true },
+  CIERRE_6H:  { type: "WORK",    start: "17:30", end: "23:30", slot: "N", label: "Cierre",      style: "st-cierre", isClosing: true }
+};
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function emptyUnavail() {
+  return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+}
+
+function createDefaultState() {
+  const employees = [
+    {
+      id: "c1",
+      name: "Cajero 1 (Estudia)",
+      role: "cajero",
+      targetHours: 28,
+      minStart: "",
+      isExternal: false,
+      lastWeekendOff: -1,
+      unavailable: {
+        0: ["M", "N"], // Lun mañana y noche
+        1: ["N"],      // Mar noche
+        2: ["M"],      // Mié mañana
+        3: ["M"],      // Jue mañana
+        4: ["M"],      // Vie mañana (horarios cortados)
+        5: [],
+        6: []
+      },
+      permissions: {}
+    },
+    {
+      id: "c2",
+      name: "Cajero 2",
+      role: "cajero",
+      targetHours: 28,
+      minStart: "",
+      isExternal: false,
+      lastWeekendOff: 5,
+      unavailable: emptyUnavail(),
+      permissions: {}
+    },
+    {
+      id: "c3",
+      name: "Cajero 3",
+      role: "cajero",
+      targetHours: 28,
+      minStart: "",
+      isExternal: false,
+      lastWeekendOff: 6,
+      unavailable: emptyUnavail(),
+      permissions: {}
+    },
+    {
+      id: "m1",
+      name: "Maestro Masa 1 (Estudia)",
+      role: "masa",
+      targetHours: 28,
+      minStart: "",
+      isExternal: false,
+      lastWeekendOff: -1,
+      unavailable: {
+        0: ["M"],
+        1: ["M"],
+        2: ["M"],
+        3: ["M"],
+        4: ["M"],
+        5: [],
+        6: []
+      },
+      permissions: {}
+    },
+    {
+      id: "m2",
+      name: "Maestro Masa 2 (Otro trabajo)",
+      role: "masa",
+      targetHours: 28,
+      minStart: "17:30",
+      isExternal: false,
+      lastWeekendOff: -1,
+      unavailable: {
+        0: ["M", "T"],
+        1: ["M", "T"],
+        2: ["M", "T"],
+        3: ["M", "T"],
+        4: ["M", "T"],
+        5: [],
+        6: []
+      },
+      permissions: {}
+    }
+  ];
+
+  const management = [
+    {
+      id: "g1",
+      name: "Gerente",
+      role: "gerente",
+      targetHours: 40,
+      shifts: [
+        makeShift("WORK", "09:00", "17:00", "M", "Apertura", "st-manana"),
+        makeShift("WORK", "09:00", "17:00", "M", "Pedido/Sup", "st-pedido"),
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre"),
+        makeShift("WORK", "15:00", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("WORK", "09:00", "17:00", "M", "Pedido/Sup", "st-pedido"),
+        makeShift("WORK", "15:00", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre")
+      ]
+    },
+    {
+      id: "g2",
+      name: "Asistente de Gerente",
+      role: "asistente",
+      targetHours: 40,
+      shifts: [
+        makeShift("WORK", "15:00", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre"),
+        makeShift("WORK", "09:00", "17:00", "M", "Apertura", "st-manana"),
+        makeShift("WORK", "09:00", "17:00", "M", "Apertura", "st-manana"),
+        makeShift("WORK", "15:00", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre"),
+        makeShift("WORK", "15:00", "23:00", "N", "Cierre Sup", "st-cierre", true)
+      ]
+    },
+    {
+      id: "g3",
+      name: "Líder de Turno",
+      role: "lider",
+      targetHours: 28,
+      shifts: [
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre"),
+        makeShift("WORK", "17:30", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("WORK", "17:30", "23:00", "N", "Cierre Sup", "st-cierre", true),
+        makeShift("LIBRE", "", "", "", "LIBRE", "st-libre"),
+        makeShift("WORK", "12:00", "18:00", "T", "Apoyo Sup", "st-tarde"),
+        makeShift("WORK", "10:00", "15:30", "M", "Apertura", "st-manana"),
+        makeShift("WORK", "10:00", "15:30", "M", "Apertura", "st-manana")
+      ]
+    }
+  ];
+
+  return {
+    weekNumber: 1,
+    variantNumber: 0,
+    lastChangesCount: 0,
+    specialDays: [false, false, false, false, false, false, false],
+    prioritizeMasaWeekendOff: false,
+    employees,
+    management,
+    schedule: {}
+  };
+}
+
+function makeShift(type, start, end, slot, label, style, isClosing, isDelivery, note) {
+  return {
+    type,
+    start: start || "",
+    end: end || "",
+    slot: slot || "",
+    label: label || type,
+    style: style || "st-custom",
+    isClosing: !!isClosing,
+    isDelivery: !!isDelivery,
+    note: note || ""
+  };
+}
+
+let state = null;
+let variantHistory = [];
+let changedCells = new Set();
+
+// --- Time & Availability Helpers ---
+function timeToMinutes(t) {
+  if (!t || !t.includes(":")) return -1;
+  const parts = t.split(":");
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (isNaN(h) || isNaN(m)) return -1;
+  return h * 60 + m;
+}
+
+function minutesToTime(mins) {
+  const safe = ((mins % 1440) + 1440) % 1440;
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+function calcShiftHours(shift) {
+  if (!shift || shift.type !== "WORK") return 0;
+  const s = timeToMinutes(shift.start);
+  const e = timeToMinutes(shift.end);
+  if (s < 0 || e < 0) return 0;
+  let diff = e - s;
+  if (diff < 0) diff += 1440;
+  return Math.round((diff / 60) * 100) / 100;
+}
+
+function calcEmployeeWeeklyHours(empId, sched) {
+  const row = (sched || state.schedule)[empId];
+  if (!row) return 0;
+  let sum = 0;
+  for (let d = 0; d < 7; d++) sum += calcShiftHours(row[d]);
+  return Math.round(sum * 100) / 100;
+}
+
+function countFreeDays(empId, sched) {
+  const row = (sched || state.schedule)[empId];
+  if (!row) return 0;
+  let c = 0;
+  for (let d = 0; d < 7; d++) {
+    if (!row[d] || row[d].type !== "WORK") c++;
+  }
+  return c;
+}
+
+function inferSlotFromStart(startTime) {
+  const mins = timeToMinutes(startTime);
+  if (mins < 0) return "";
+  if (mins < 12 * 60) return "M";
+  if (mins < 17 * 60) return "T";
+  return "N";
+}
+
+function isClosingShift(shift) {
+  if (!shift || shift.type !== "WORK") return false;
+  if (shift.isClosing) return true;
+  const endM = timeToMinutes(shift.end);
+  return endM >= 22 * 60 || (endM >= 0 && endM <= 2 * 60);
+}
+
+function canWorkSlot(emp, dayIdx, slot, startTime) {
+  if (emp.permissions && emp.permissions[dayIdx]) return false;
+  const blocked = (emp.unavailable && emp.unavailable[dayIdx]) ? emp.unavailable[dayIdx] : [];
+  if (slot && blocked.includes(slot)) return false;
+  if (emp.minStart && startTime) {
+    const minM = timeToMinutes(emp.minStart);
+    const stM = timeToMinutes(startTime);
+    if (minM >= 0 && stM >= 0 && stM < minM) return false;
+  }
+  return true;
+}
+
+function canWorkPreset(emp, dayIdx, preset) {
+  return canWorkSlot(emp, dayIdx, preset.slot, preset.start);
+}
+
+function shuffle(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function scheduleSignature(sched) {
+  const ids = state.employees.map(e => e.id).sort();
+  return ids.map(id => {
+    const row = sched[id] || [];
+    return id + ":" + row.map(s => s ? `${s.type}|${s.start}-${s.end}` : "").join(",");
+  }).join(";");
+}
+
+function diffSchedules(oldSched, newSched) {
+  const changed = new Set();
+  const details = [];
+  for (const emp of state.employees) {
+    const oldRow = (oldSched && oldSched[emp.id]) || [];
+    const newRow = (newSched && newSched[emp.id]) || [];
+    for (let d = 0; d < 7; d++) {
+      const a = oldRow[d];
+      const b = newRow[d];
+      const sa = a ? `${a.type}|${a.start}|${a.end}|${a.label}` : "";
+      const sb = b ? `${b.type}|${b.start}|${b.end}|${b.label}` : "";
+      if (sa !== sb) {
+        changed.add(`${emp.id}_${d}`);
+        const aTxt = a ? (a.type === "WORK" ? `${a.label} (${a.start}-${a.end})` : a.label) : "—";
+        const bTxt = b ? (b.type === "WORK" ? `${b.label} (${b.start}-${b.end})` : b.label) : "—";
+        details.push(`${emp.name} (${DAYS_SHORT[d]}): ${aTxt} → ${bTxt}`);
+      }
+    }
+  }
+  return { changed, details };
+}
+
+// --- Storage ---
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn("No se pudo guardar en localStorage:", e);
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.management)) {
+        state = parsed;
+        if (!Array.isArray(state.specialDays) || state.specialDays.length !== 7) {
+          state.specialDays = [false, false, false, false, false, false, false];
+        }
+        return;
+      }
+    }
+  } catch (e) {
+    console.warn("Error leyendo almacenamiento, iniciando estado limpio:", e);
+  }
+  state = createDefaultState();
+}
+
+// --- Core Randomized Schedule Generator ---
+function buildRandomScheduleCandidate(fromDay, baseSchedule) {
+  const sched = {};
+  for (const emp of state.employees) {
+    sched[emp.id] = [];
+    for (let d = 0; d < 7; d++) {
+      if (d < fromDay && baseSchedule && baseSchedule[emp.id] && baseSchedule[emp.id][d]) {
+        sched[emp.id][d] = clone(baseSchedule[emp.id][d]);
+      } else if (emp.permissions && emp.permissions[d]) {
+        const note = typeof emp.permissions[d] === "string" ? emp.permissions[d] : "";
+        sched[emp.id][d] = makeShift("PERMISO", "", "", "", note ? "PERM: " + note : "PERMISO", "st-permiso", false, false, note);
+      } else {
+        sched[emp.id][d] = null;
+      }
+    }
+  }
+
+  const cashiers = state.employees.filter(e => e.role === "cajero");
+  const doughs = state.employees.filter(e => e.role === "masa");
+
+  // Step 1: Decide 2 free days per employee (including existing permissions & frozen free days)
+  // Coordinate weekend off days so coverage stays strong and weekend rest rotates fairly.
+  const freeDaysMap = {};
+  for (const emp of state.employees) {
+    freeDaysMap[emp.id] = new Set();
+    for (let d = 0; d < 7; d++) {
+      if (sched[emp.id][d] && sched[emp.id][d].type !== "WORK") {
+        freeDaysMap[emp.id].add(d);
+      }
+    }
+  }
+
+  // Assign rotated weekend off days (Sat=5 or Sun=6) for cashiers
+  const shuffledCashiers = shuffle(cashiers);
+  const weekendOffTaken = { 5: 0, 6: 0 };
+  for (const emp of shuffledCashiers) {
+    if (freeDaysMap[emp.id].size >= 2) continue;
+    if (freeDaysMap[emp.id].has(5) || freeDaysMap[emp.id].has(6)) continue;
+
+    let preferredWk = [];
+    if (emp.lastWeekendOff === 5) preferredWk = [6, 5];
+    else if (emp.lastWeekendOff === 6) preferredWk = [5, 6];
+    else preferredWk = shuffle([5, 6]);
+
+    // Avoid leaving fewer than 2 cashiers on Sat/Sun if we have >=3 cashiers
+    const maxOffPerWkDay = Math.max(1, cashiers.length - 2);
+    for (const wd of preferredWk) {
+      if (wd >= fromDay && !state.specialDays[wd] && weekendOffTaken[wd] < maxOffPerWkDay) {
+        freeDaysMap[emp.id].add(wd);
+        weekendOffTaken[wd]++;
+        break;
+      }
+    }
+  }
+
+  // Assign weekend off for dough masters if >= 3 doughs OR user toggled prioritizeMasaWeekendOff
+  if (doughs.length >= 3 || state.prioritizeMasaWeekendOff) {
+    const shuffledDoughs = shuffle(doughs);
+    const wkDoughTaken = { 5: 0, 6: 0 };
+    const maxDoughOffWk = Math.max(1, doughs.length - (doughs.length >= 3 ? 2 : 1));
+    for (const emp of shuffledDoughs) {
+      if (freeDaysMap[emp.id].size >= 2) continue;
+      if (freeDaysMap[emp.id].has(5) || freeDaysMap[emp.id].has(6)) continue;
+      let preferredWk = emp.lastWeekendOff === 5 ? [6, 5] : (emp.lastWeekendOff === 6 ? [5, 6] : shuffle([5, 6]));
+      for (const wd of preferredWk) {
+        if (wd >= fromDay && !state.specialDays[wd] && wkDoughTaken[wd] < maxDoughOffWk) {
+          freeDaysMap[emp.id].add(wd);
+          wkDoughTaken[wd]++;
+          break;
+        }
+      }
+    }
+  }
+
+  // Fill remaining free days up to 2 per employee on weekdays (Mon-Thu preferred for doughs & cashiers)
+  const weekdayOffLoad = { cajero: [0,0,0,0,0,0,0], masa: [0,0,0,0,0,0,0] };
+  for (const emp of state.employees) {
+    for (const d of freeDaysMap[emp.id]) {
+      if (weekdayOffLoad[emp.role]) weekdayOffLoad[emp.role][d]++;
+    }
+  }
+
+  for (const emp of shuffle(state.employees)) {
+    const needed = 2 - freeDaysMap[emp.id].size;
+    if (needed <= 0) continue;
+
+    // Candidate days >= fromDay not already free
+    let candidates = [];
+    for (let d = fromDay; d < 7; d++) {
+      if (freeDaysMap[emp.id].has(d)) continue;
+      // Avoid taking Fri/Sat/Sun off if special or if dough with <=2 staff and !prioritizeMasaWeekendOff
+      let weight = 0;
+      if (d <= 3) weight += 10; // Mon-Thu preferred for remaining free days
+      if (d === 4) weight += (emp.role === "masa" && doughs.length <= 2) ? -40 : -5;
+      if (d >= 5) weight += (emp.role === "masa" && doughs.length <= 2 && !state.prioritizeMasaWeekendOff) ? -60 : -15;
+      if (state.specialDays[d]) weight -= 45;
+      // Spread off days so not everyone of same role is off the same day
+      const load = weekdayOffLoad[emp.role] ? weekdayOffLoad[emp.role][d] : 0;
+      weight -= load * 18;
+      // Slight preference to give free day on days where employee has many class blocks
+      const blockedCount = (emp.unavailable && emp.unavailable[d]) ? emp.unavailable[d].length : 0;
+      weight += blockedCount * 3;
+      // Randomness for diverse variants
+      weight += Math.random() * 14;
+      candidates.push({ d, weight });
+    }
+    candidates.sort((a, b) => b.weight - a.weight);
+
+    for (let k = 0; k < Math.min(needed, candidates.length); k++) {
+      const chosenDay = candidates[k].d;
+      freeDaysMap[emp.id].add(chosenDay);
+      if (weekdayOffLoad[emp.role]) weekdayOffLoad[emp.role][chosenDay]++;
+    }
+  }
+
+  // Mark chosen free days in schedule
+  for (const emp of state.employees) {
+    for (const d of freeDaysMap[emp.id]) {
+      if (!sched[emp.id][d]) {
+        sched[emp.id][d] = clone(SHIFT_PRESETS.LIBRE);
+      }
+    }
+  }
+
+  // Step 2: Assign shifts day-by-day from fromDay..6
+  for (let d = fromDay; d < 7; d++) {
+    const isPeak = (d >= 4) || state.specialDays[d]; // Fri, Sat, Sun or Special Day
+    const availCashiers = shuffle(cashiers.filter(e => !sched[e.id][d]));
+    const availDoughs = shuffle(doughs.filter(e => !sched[e.id][d]));
+
+    // 2A. Delivery shifts first (Tuesday 11am & Friday 9am)
+    if (d === 1) {
+      const elig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR));
+      if (elig.length > 0) {
+        const picked = elig[0];
+        sched[picked.id][d] = clone(SHIFT_PRESETS.PEDIDO_MAR);
+      } else {
+        // Fallback: if all eligible cashiers had Tuesday as LIBRE, swap LIBRE with another weekday!
+        const alt = shuffle(cashiers).find(e =>
+          sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR)
+        );
+        if (alt) {
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          sched[alt.id][d] = clone(SHIFT_PRESETS.PEDIDO_MAR);
+          if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
+        }
+      }
+    }
+    if (d === 4) {
+      const elig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_VIE));
+      if (elig.length > 0) {
+        const picked = elig[0];
+        sched[picked.id][d] = clone(SHIFT_PRESETS.PEDIDO_VIE);
+      } else {
+        const alt = shuffle(cashiers).find(e =>
+          sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_VIE)
+        );
+        if (alt) {
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          sched[alt.id][d] = clone(SHIFT_PRESETS.PEDIDO_VIE);
+          if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
+        }
+      }
+    }
+
+    // 2B. Dough Masters for day d
+    const remDoughs = shuffle(doughs.filter(e => !sched[e.id][d]));
+    let doughClosers = 0;
+    const neededDoughClosers = isPeak ? Math.min(2, remDoughs.length) : 1;
+
+    // Sort doughs so those who can ONLY close (e.g. minStart 17:30) get closing first
+    remDoughs.sort((a, b) => {
+      const aOnlyNight = (!canWorkPreset(a, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(a, d, SHIFT_PRESETS.MANANA)) ? 1 : 0;
+      const bOnlyNight = (!canWorkPreset(b, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(b, d, SHIFT_PRESETS.MANANA)) ? 1 : 0;
+      return bOnlyNight - aOnlyNight;
+    });
+
+    for (const emp of remDoughs) {
+      if (doughClosers < neededDoughClosers && canWorkPreset(emp, d, SHIFT_PRESETS.CIERRE)) {
+        sched[emp.id][d] = clone(SHIFT_PRESETS.CIERRE);
+        doughClosers++;
+      } else if (!isPeak && doughClosers < 2 && canWorkPreset(emp, d, SHIFT_PRESETS.CIERRE) && Math.random() < 0.45) {
+        // Mon-Thu can optionally close with 2 dough masters
+        sched[emp.id][d] = clone(SHIFT_PRESETS.CIERRE);
+        doughClosers++;
+      } else {
+        const opts = shuffle([SHIFT_PRESETS.TARDE, SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.MANANA, SHIFT_PRESETS.CIERRE])
+          .filter(p => canWorkPreset(emp, d, p));
+        sched[emp.id][d] = opts.length > 0 ? clone(opts[0]) : clone(SHIFT_PRESETS.LIBRE);
+        if (sched[emp.id][d].isClosing) doughClosers++;
+      }
+    }
+
+    // 2C. Cashiers for day d
+    const remCashiers = shuffle(cashiers.filter(e => !sched[e.id][d]));
+    let hasMorningCashier = cashiers.some(e => sched[e.id][d] && sched[e.id][d].type === "WORK" && sched[e.id][d].slot === "M");
+    let hasMiddayCashier = cashiers.some(e => sched[e.id][d] && sched[e.id][d].type === "WORK" && sched[e.id][d].slot === "T");
+    let hasClosingCashier = cashiers.some(e => sched[e.id][d] && isClosingShift(sched[e.id][d]));
+
+    // Ensure closing coverage: Mon-Thu needs (doughClosers + closingCashiers >= 2); Fri-Sun/Special needs closing cashier too
+    const needCashierCloser = isPeak || (doughClosers < 2);
+
+    // Order cashiers so constrained cashiers (e.g. Cajero 1 who cannot work certain slots) are placed carefully
+    remCashiers.sort((a, b) => {
+      const aBlocks = (a.unavailable && a.unavailable[d]) ? a.unavailable[d].length : 0;
+      const bBlocks = (b.unavailable && b.unavailable[d]) ? b.unavailable[d].length : 0;
+      return bBlocks - aBlocks;
+    });
+
+    // First ensure a closing cashier if needed
+    if (needCashierCloser && !hasClosingCashier) {
+      const closerElig = shuffle(remCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.CIERRE)));
+      if (closerElig.length > 0) {
+        const picked = closerElig[0];
+        sched[picked.id][d] = clone(SHIFT_PRESETS.CIERRE);
+        hasClosingCashier = true;
+      }
+    }
+
+    // Place remaining cashiers into morning, midday, afternoon, or extra closing
+    for (const emp of remCashiers) {
+      if (sched[emp.id][d]) continue;
+      let desired = [];
+      if (isPeak) {
+        if (!hasMorningCashier) desired.push(SHIFT_PRESETS.MANANA);
+        if (!hasMiddayCashier) desired.push(SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE);
+        if (!hasClosingCashier) desired.push(SHIFT_PRESETS.CIERRE);
+        desired.push(...shuffle([SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.MANANA, SHIFT_PRESETS.TARDE, SHIFT_PRESETS.CIERRE]));
+      } else {
+        if (!hasMorningCashier) desired.push(SHIFT_PRESETS.MANANA);
+        if (!hasMiddayCashier) desired.push(SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE);
+        desired.push(...shuffle([SHIFT_PRESETS.MANANA, SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE, SHIFT_PRESETS.CIERRE]));
+      }
+      const valid = desired.find(p => canWorkPreset(emp, d, p));
+      if (valid) {
+        sched[emp.id][d] = clone(valid);
+        if (valid.slot === "M") hasMorningCashier = true;
+        if (valid.slot === "T") hasMiddayCashier = true;
+        if (valid.isClosing) hasClosingCashier = true;
+      } else {
+        sched[emp.id][d] = clone(SHIFT_PRESETS.LIBRE);
+      }
+    }
+  }
+
+  // Step 3: Balance weekly hours to hit each employee's targetHours (e.g. 28h) accurately
+  balanceWeeklyHours(sched, fromDay);
+
+  return sched;
+}
+
+function balanceWeeklyHours(sched, fromDay) {
+  for (const emp of state.employees) {
+    const target = Number(emp.targetHours) || 28;
+    for (let iter = 0; iter < 16; iter++) {
+      const current = calcEmployeeWeeklyHours(emp.id, sched);
+      const diff = Math.round((target - current) * 100) / 100;
+      if (Math.abs(diff) < 0.25) break;
+
+      const adjustableDays = shuffle([0,1,2,3,4,5,6].filter(d =>
+        d >= fromDay && sched[emp.id][d] && sched[emp.id][d].type === "WORK"
+      ));
+      if (adjustableDays.length === 0) break;
+
+      let adjusted = false;
+      for (const d of adjustableDays) {
+        const sh = sched[emp.id][d];
+        const sM = timeToMinutes(sh.start);
+        const eM = timeToMinutes(sh.end);
+        const dur = calcShiftHours(sh);
+        const blocked = (emp.unavailable && emp.unavailable[d]) ? emp.unavailable[d] : [];
+        const minM = emp.minStart ? timeToMinutes(emp.minStart) : 8 * 60;
+
+        if (diff > 0 && dur < 7.5) {
+          // Try adding 30 min at end (up to 23:30) or start earlier if allowed
+          const canExtendEnd = (eM + 30 <= 23 * 60 + 30) && !(eM < 17 * 60 + 30 && eM + 30 > 17 * 60 + 30 && blocked.includes("N"));
+          const canStartEarlier = (!sh.isDelivery) && (sM - 30 >= Math.max(9 * 60, minM)) && !(sM >= 12 * 60 && sM - 30 < 12 * 60 && blocked.includes("M"));
+
+          if (canExtendEnd && (!canStartEarlier || Math.random() < 0.65)) {
+            sh.end = minutesToTime(eM + 30);
+            adjusted = true;
+            break;
+          } else if (canStartEarlier) {
+            sh.start = minutesToTime(sM - 30);
+            adjusted = true;
+            break;
+          }
+        } else if (diff < 0 && dur > 4.0) {
+          // Try trimming 30 min without breaking closing (end >= 23:00) or delivery start
+          const canTrimEnd = (!isClosingShift(sh)) && (eM - 30 > sM + 240);
+          const canTrimStart = (!sh.isDelivery) && (sM + 30 < eM - 240) && (!isClosingShift(sh) || sM + 30 <= 18 * 60);
+          if (canTrimEnd) {
+            sh.end = minutesToTime(eM - 30);
+            adjusted = true;
+            break;
+          } else if (canTrimStart) {
+            sh.start = minutesToTime(sM + 30);
+            adjusted = true;
+            break;
+          }
+        }
+      }
+      if (!adjusted) break;
+    }
+  }
+}
+
+function evaluateSchedule(sched) {
+  let score = 1000;
+  const issues = [];
+
+  // 1. Deliveries
+  const cashiers = state.employees.filter(e => e.role === "cajero");
+  const doughs = state.employees.filter(e => e.role === "masa");
+
+  const tueDeliveryOk = cashiers.some(e => {
+    const s = sched[e.id] && sched[e.id][1];
+    return s && s.type === "WORK" && timeToMinutes(s.start) <= 11 * 60 && timeToMinutes(s.end) >= 12 * 60;
+  });
+  if (!tueDeliveryOk) {
+    score -= 120;
+    issues.push("Martes (11:00 AM): falta un cajero cubriendo la recepción del pedido.");
+  }
+
+  const friDeliveryOk = cashiers.some(e => {
+    const s = sched[e.id] && sched[e.id][4];
+    return s && s.type === "WORK" && timeToMinutes(s.start) <= 9 * 60 && timeToMinutes(s.end) >= 10 * 60;
+  });
+  if (!friDeliveryOk) {
+    score -= 120;
+    issues.push("Viernes (09:00 AM): falta un cajero desde las 09:00 para recibir el pedido.");
+  }
+
+  // 2. Daily coverage & closings
+  for (let d = 0; d < 7; d++) {
+    const isPeak = (d >= 4) || state.specialDays[d];
+    const workCash = cashiers.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
+    const workDough = doughs.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
+    const closeCash = workCash.filter(e => isClosingShift(sched[e.id][d]));
+    const closeDough = workDough.filter(e => isClosingShift(sched[e.id][d]));
+
+    if (workCash.length < 1) {
+      score -= 100;
+      issues.push(`${DAYS[d]}: falta al menos 1 cajero.`);
+    }
+    if (workDough.length < 1) {
+      score -= 100;
+      issues.push(`${DAYS[d]}: falta al menos 1 maestro de masa.`);
+    }
+
+    if (!isPeak) {
+      // Mon-Thu: closing needs >= 2 base staff (1 cashier + 1 dough OR 2 doughs) + supervisor = 3 total
+      if ((closeCash.length + closeDough.length) < 2 || closeDough.length < 1) {
+        score -= 80;
+        issues.push(`${DAYS[d]}: cierre incompleto (se requieren 2 base al cierre + supervisor/gerente).`);
+      }
+    } else {
+      // Fri-Sun or Special Day
+      if (workCash.length < 2) {
+        score -= 70;
+        issues.push(`${DAYS[d]} (${state.specialDays[d] ? "Día Especial" : "Fin de semana"}): se requieren al menos 2 cajeros cubriendo bloques.`);
+      }
+      if (closeDough.length < 2) {
+        score -= (state.prioritizeMasaWeekendOff && doughs.length <= 2) ? 20 : 85;
+        issues.push(`${DAYS[d]}: cierre requiere 2 maestros de masa (+ gerente/supervisor).`);
+      }
+    }
+  }
+
+  // 3. Employee constraints, target hours, and 2 free days
+  for (const emp of state.employees) {
+    const hrs = calcEmployeeWeeklyHours(emp.id, sched);
+    const target = Number(emp.targetHours) || 28;
+    const diff = Math.abs(hrs - target);
+    if (diff > 0.5) {
+      score -= diff * 12;
+      issues.push(`${emp.name}: suma ${hrs}h (meta: ${target}h).`);
+    }
+    const frees = countFreeDays(emp.id, sched);
+    if (frees < 2) {
+      score -= 60;
+      issues.push(`${emp.name}: tiene solo ${frees} día(s) libre(s) (deben ser 2).`);
+    }
+    for (let d = 0; d < 7; d++) {
+      const sh = sched[emp.id] && sched[emp.id][d];
+      if (sh && sh.type === "WORK") {
+        const slot = sh.slot || inferSlotFromStart(sh.start);
+        if (!canWorkSlot(emp, d, slot, sh.start)) {
+          score -= 200;
+          issues.push(`${emp.name} (${DAYS_SHORT[d]}): turno ${sh.start}-${sh.end} cruza con clases, permiso u hora mínima.`);
+        }
+      }
+    }
+  }
+
+  return { score, issues };
+}
+
+function generateSchedule(fromDay, forceDifferent) {
+  const currentSig = scheduleSignature(state.schedule);
+  let bestDiff = null;
+  let bestAny = null;
+
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const cand = buildRandomScheduleCandidate(fromDay, state.schedule);
+    const ev = evaluateSchedule(cand);
+    const sig = scheduleSignature(cand);
+    const item = { cand, score: ev.score, sig };
+
+    if (!bestAny || item.score > bestAny.score) bestAny = item;
+    if (sig !== currentSig) {
+      if (!bestDiff || item.score > bestDiff.score) bestDiff = item;
+    }
+  }
+
+  // Prefer a strictly different high-scoring variant when forceDifferent is true
+  if (forceDifferent && bestDiff && bestDiff.score >= bestAny.score - 25) {
+    return bestDiff.cand;
+  }
+  return bestAny.cand;
+}
+
+function runAutoGenerate() {
+  const oldSched = clone(state.schedule);
+  if (Object.keys(oldSched).length > 0) {
+    variantHistory.push({
+      schedule: oldSched,
+      variantNumber: state.variantNumber
+    });
+    if (variantHistory.length > 20) variantHistory.shift();
+  }
+
+  const nextSched = generateSchedule(0, true);
+  const diff = diffSchedules(oldSched, nextSched);
+
+  state.schedule = nextSched;
+  state.variantNumber = (state.variantNumber || 0) + 1;
+  state.lastChangesCount = diff.changed.size;
+  changedCells = diff.changed;
+
+  hideDiffBanner();
+  saveState();
+  renderAll();
+  showToast(`✨ Variante #${state.variantNumber} generada (${diff.changed.size} cambios)`);
+}
+
+function restorePreviousVariant() {
+  if (variantHistory.length === 0) return;
+  const prev = variantHistory.pop();
+  const diff = diffSchedules(state.schedule, prev.schedule);
+  state.schedule = prev.schedule;
+  state.variantNumber = prev.variantNumber;
+  state.lastChangesCount = diff.changed.size;
+  changedCells = diff.changed;
+
+  hideDiffBanner();
+  saveState();
+  renderAll();
+  showToast(`↩️ Restaurada Variante #${state.variantNumber}`);
+}
+
+function nextWeekRotation() {
+  // Record which weekend day each employee had off this week so next week rotates cleanly
+  for (const emp of state.employees) {
+    const row = state.schedule[emp.id] || [];
+    const satOff = row[5] && row[5].type !== "WORK";
+    const sunOff = row[6] && row[6].type !== "WORK";
+    if (satOff && !sunOff) emp.lastWeekendOff = 5;
+    else if (sunOff && !satOff) emp.lastWeekendOff = 6;
+    // Clear one-week permissions on week advance
+    emp.permissions = {};
+  }
+  state.weekNumber = (state.weekNumber || 1) + 1;
+  state.specialDays = [false, false, false, false, false, false, false];
+  variantHistory = [];
+
+  const oldSched = clone(state.schedule);
+  const nextSched = generateSchedule(0, true);
+  const diff = diffSchedules(oldSched, nextSched);
+  state.schedule = nextSched;
+  state.variantNumber = 1;
+  state.lastChangesCount = diff.changed.size;
+  changedCells = diff.changed;
+
+  hideDiffBanner();
+  saveState();
+  renderAll();
+  showToast(`⏭️ Semana #${state.weekNumber} generada con rotación de fines de semana`);
+}
+
+// --- Special Days & Toggles ---
+function toggleSpecialDay(dayIdx) {
+  state.specialDays[dayIdx] = !state.specialDays[dayIdx];
+  saveState();
+  renderAll();
+  showToast(state.specialDays[dayIdx]
+    ? `⭐ ${DAYS[dayIdx]} marcado como Día Especial (pulsa Generar para reforzar)`
+    : `${DAYS[dayIdx]} vuelto a día normal`);
+}
+
+function toggleMasaWeekendOption() {
+  state.prioritizeMasaWeekendOff = document.getElementById("chkMasaWeekendOff").checked;
+  saveState();
+  renderValidation();
+}
+
+// --- Employee Modal (Add / Edit / Permissions / Classes) ---
+let modalUnavailDraft = emptyUnavail();
+
+function openEmployeeModal(empId) {
+  const isNew = !empId;
+  const emp = isNew ? null : state.employees.find(e => e.id === empId);
+
+  document.getElementById("empModalTitle").textContent = isNew
+    ? "➕ Agregar Personal (Local o Apoyo Externo)"
+    : `⚙️ Configurar / Permisos — ${emp.name}`;
+  document.getElementById("empEditId").value = empId || "";
+  document.getElementById("empName").value = emp ? emp.name : "";
+  document.getElementById("empRole").value = emp ? emp.role : "cajero";
+  document.getElementById("empHours").value = emp ? emp.targetHours : 28;
+  document.getElementById("empMinStart").value = emp ? (emp.minStart || "") : "";
+  document.getElementById("empOrigin").value = (emp && emp.isExternal) ? "externo" : "local";
+
+  modalUnavailDraft = emp ? clone(emp.unavailable || emptyUnavail()) : emptyUnavail();
+  for (let d = 0; d < 7; d++) {
+    if (!Array.isArray(modalUnavailDraft[d])) modalUnavailDraft[d] = [];
+  }
+  renderUnavailMatrix();
+
+  const permGrid = document.getElementById("permGrid");
+  permGrid.innerHTML = "";
+  const perms = (emp && emp.permissions) ? emp.permissions : {};
+  for (let d = 0; d < 7; d++) {
+    const active = !!perms[d];
+    const note = typeof perms[d] === "string" ? perms[d] : "";
+    const div = document.createElement("div");
+    div.className = "perm-item";
+    div.innerHTML = `
+      <label>
+        <input type="checkbox" id="permChk_${d}" ${active ? "checked" : ""} />
+        ${DAYS[d]}
+      </label>
+      <input type="text" id="permNote_${d}" value="${escapeHtml(note)}" placeholder="Motivo (opc.)" />
+    `;
+    permGrid.appendChild(div);
+  }
+
+  openModal("employeeModal");
+}
+
+function renderUnavailMatrix() {
+  const tbody = document.getElementById("unavailMatrixBody");
+  tbody.innerHTML = "";
+  for (let d = 0; d < 7; d++) {
+    const tr = document.createElement("tr");
+    let html = `<td style="font-weight:800;text-align:left;padding-left:8px;">${DAYS[d]}</td>`;
+    for (const s of SLOTS) {
+      const blocked = modalUnavailDraft[d].includes(s);
+      html += `<td><button type="button" class="slot-btn ${blocked ? "blocked" : ""}" onclick="toggleMatrixSlot(${d}, '${s}')">${blocked ? "🚫 Clases / No" : "✅ Disponible"}</button></td>`;
+    }
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  }
+}
+
+function toggleMatrixSlot(d, slot) {
+  const arr = modalUnavailDraft[d];
+  const idx = arr.indexOf(slot);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(slot);
+  renderUnavailMatrix();
+}
+
+function saveEmployeeModal() {
+  const id = document.getElementById("empEditId").value;
+  const name = document.getElementById("empName").value.trim();
+  const role = document.getElementById("empRole").value;
+  const targetHours = parseFloat(document.getElementById("empHours").value) || 28;
+  const minStart = document.getElementById("empMinStart").value.trim();
+  const isExternal = document.getElementById("empOrigin").value === "externo";
+
+  if (!name) {
+    alert("Escribe el nombre del empleado.");
+    return;
+  }
+
+  const permissions = {};
+  for (let d = 0; d < 7; d++) {
+    const chk = document.getElementById(`permChk_${d}`).checked;
+    const note = document.getElementById(`permNote_${d}`).value.trim();
+    if (chk) permissions[d] = note || "Anticipado";
+  }
+
+  if (id) {
+    const emp = state.employees.find(e => e.id === id);
+    if (emp) {
+      emp.name = name;
+      emp.role = role;
+      emp.targetHours = targetHours;
+      emp.minStart = minStart;
+      emp.isExternal = isExternal;
+      emp.unavailable = clone(modalUnavailDraft);
+      emp.permissions = permissions;
+      // Reflect permissions directly in current schedule
+      if (state.schedule[id]) {
+        for (let d = 0; d < 7; d++) {
+          if (permissions[d]) {
+            const note = permissions[d];
+            state.schedule[id][d] = makeShift("PERMISO", "", "", "", note !== "Anticipado" ? "PERM: " + note : "PERMISO", "st-permiso", false, false, note);
+          }
+        }
+      }
+    }
+  } else {
+    const newId = "emp_" + Date.now();
+    state.employees.push({
+      id: newId,
+      name,
+      role,
+      targetHours,
+      minStart,
+      isExternal,
+      lastWeekendOff: -1,
+      unavailable: clone(modalUnavailDraft),
+      permissions
+    });
+    state.schedule[newId] = Array.from({ length: 7 }, (_, d) => {
+      if (permissions[d]) {
+        return makeShift("PERMISO", "", "", "", "PERMISO", "st-permiso", false, false, permissions[d]);
+      }
+      return clone(SHIFT_PRESETS.LIBRE);
+    });
+  }
+
+  closeModal("employeeModal");
+  saveState();
+  renderAll();
+  showToast(id ? "✅ Datos y permisos actualizados" : `✅ ${name} agregado al equipo`);
+}
+
+function deleteEmployee(empId) {
+  const emp = state.employees.find(e => e.id === empId);
+  if (!emp) return;
+  if (!confirm(`¿Seguro que deseas eliminar a "${emp.name}" del equipo?`)) return;
+  state.employees = state.employees.filter(e => e.id !== empId);
+  delete state.schedule[empId];
+  saveState();
+  renderAll();
+  showToast(`🗑️ ${emp.name} eliminado del equipo`);
+}
+
+// --- Emergency Readjustment Modal ---
+function openEmergencyModal() {
+  const daySel = document.getElementById("emergDay");
+  daySel.innerHTML = DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join("");
+  daySel.value = "1"; // Default Martes
+
+  const empSel = document.getElementById("emergEmp");
+  empSel.innerHTML = state.employees.map(e => `<option value="${e.id}">${escapeHtml(e.name)} (${e.role === "cajero" ? "Cajero" : "Maestro Masa"})</option>`).join("");
+  document.getElementById("emergNote").value = "";
+  openModal("emergencyModal");
+}
+
+function applyEmergencyReadjustment() {
+  const dayIdx = parseInt(document.getElementById("emergDay").value, 10);
+  const empId = document.getElementById("emergEmp").value;
+  const action = document.getElementById("emergAction").value;
+  const note = document.getElementById("emergNote").value.trim() || "Urgencia";
+
+  const oldSched = clone(state.schedule);
+  variantHistory.push({ schedule: oldSched, variantNumber: state.variantNumber });
+
+  if (action === "permiso") {
+    const emp = state.employees.find(e => e.id === empId);
+    if (emp) {
+      if (!emp.permissions) emp.permissions = {};
+      emp.permissions[dayIdx] = note;
+    }
+  }
+
+  const newSched = generateSchedule(dayIdx, false);
+  const diff = diffSchedules(oldSched, newSched);
+
+  state.schedule = newSched;
+  state.variantNumber = (state.variantNumber || 0) + 1;
+  state.lastChangesCount = diff.changed.size;
+  changedCells = diff.changed;
+
+  closeModal("emergencyModal");
+  saveState();
+  renderAll();
+
+  const banner = document.getElementById("diffBanner");
+  if (diff.details.length > 0) {
+    banner.innerHTML = `
+      <strong>🚨 Reajuste aplicado desde ${DAYS[dayIdx]}</strong> (días previos congelados · ${diff.details.length} cambios):
+      <ul>${diff.details.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>
+    `;
+  } else {
+    banner.innerHTML = `<strong>🚨 Reajuste revisado desde ${DAYS[dayIdx]}:</strong> no se requirieron cambios adicionales.`;
+  }
+  banner.classList.add("show");
+  showToast(`🚨 Reajuste aplicado desde ${DAYS[dayIdx]}`);
+}
+
+function hideDiffBanner() {
+  document.getElementById("diffBanner").classList.remove("show");
+}
+
+// --- Manual Shift Editor Modal ---
+function openShiftModal(empId, dayIdx, isMgmt) {
+  const emp = isMgmt
+    ? state.management.find(e => e.id === empId)
+    : state.employees.find(e => e.id === empId);
+  if (!emp) return;
+
+  const shift = isMgmt ? emp.shifts[dayIdx] : (state.schedule[empId] && state.schedule[empId][dayIdx]);
+
+  document.getElementById("shiftModalTitle").textContent = `${emp.name} — ${DAYS[dayIdx]}`;
+  document.getElementById("smEmpId").value = empId;
+  document.getElementById("smDayIdx").value = dayIdx;
+  document.getElementById("smIsMgmt").value = isMgmt ? "1" : "0";
+
+  document.getElementById("smType").value = shift ? shift.type : "WORK";
+  document.getElementById("smLabel").value = shift ? shift.label : "";
+  document.getElementById("smStart").value = (shift && shift.start) ? shift.start : "10:00";
+  document.getElementById("smEnd").value = (shift && shift.end) ? shift.end : "15:30";
+
+  const presetGrid = document.getElementById("presetGrid");
+  const presetsList = [
+    { key: "LIBRE", title: "Libre", sub: "Día libre" },
+    { key: "PERMISO", title: "Permiso", sub: "Ausencia autorizada" },
+    { key: "PEDIDO_VIE", title: "Pedido 9h", sub: "09:00 – 15:00 (6h)" },
+    { key: "PEDIDO_MAR", title: "Pedido 11h", sub: "10:30 – 16:00 (5.5h)" },
+    { key: "MANANA", title: "Mañana", sub: "10:00 – 15:30 (5.5h)" },
+    { key: "MEDIODIA", title: "Mediodía", sub: "12:30 – 18:00 (5.5h)" },
+    { key: "TARDE", title: "Tarde", sub: "14:30 – 20:00 (5.5h)" },
+    { key: "CIERRE", title: "Cierre", sub: "17:30 – 23:00 (5.5h)" },
+    { key: "CIERRE_6H", title: "Cierre 6h", sub: "17:30 – 23:30 (6h)" }
+  ];
+  presetGrid.innerHTML = presetsList.map(p => `
+    <button type="button" class="preset-btn" onclick="applyQuickPreset('${p.key}')">
+      ${p.title}
+      <small>${p.sub}</small>
+    </button>
+  `).join("");
+
+  openModal("shiftModal");
+}
+
+function applyQuickPreset(key) {
+  const empId = document.getElementById("smEmpId").value;
+  const dayIdx = parseInt(document.getElementById("smDayIdx").value, 10);
+  const isMgmt = document.getElementById("smIsMgmt").value === "1";
+  const sh = clone(SHIFT_PRESETS[key]);
+  commitShift(empId, dayIdx, isMgmt, sh);
+}
+
+function saveShiftModal() {
+  const empId = document.getElementById("smEmpId").value;
+  const dayIdx = parseInt(document.getElementById("smDayIdx").value, 10);
+  const isMgmt = document.getElementById("smIsMgmt").value === "1";
+  const type = document.getElementById("smType").value;
+  const label = document.getElementById("smLabel").value.trim() || type;
+  const start = document.getElementById("smStart").value;
+  const end = document.getElementById("smEnd").value;
+
+  let sh;
+  if (type === "LIBRE") {
+    sh = clone(SHIFT_PRESETS.LIBRE);
+  } else if (type === "PERMISO") {
+    sh = makeShift("PERMISO", "", "", "", label || "PERMISO", "st-permiso");
+  } else {
+    const slot = inferSlotFromStart(start);
+    const closing = timeToMinutes(end) >= 22 * 60;
+    const style = closing ? "st-cierre" : (slot === "M" ? "st-manana" : (slot === "T" ? "st-tarde" : "st-custom"));
+    sh = makeShift("WORK", start, end, slot, label, style, closing);
+  }
+  commitShift(empId, dayIdx, isMgmt, sh);
+}
+
+function commitShift(empId, dayIdx, isMgmt, sh) {
+  if (isMgmt) {
+    const emp = state.management.find(e => e.id === empId);
+    if (emp) emp.shifts[dayIdx] = sh;
+  } else {
+    if (!state.schedule[empId]) state.schedule[empId] = [];
+    state.schedule[empId][dayIdx] = sh;
+    changedCells = new Set([`${empId}_${dayIdx}`]);
+  }
+  closeModal("shiftModal");
+  saveState();
+  renderAll();
+}
+
+// --- Export & Print (with Native Android Bridge) ---
+function exportToCSV() {
+  const rows = [];
+  rows.push(["Tipo", "Nombre", "Puesto", "Horas", ...DAYS]);
+
+  for (const emp of state.employees) {
+    const hrs = calcEmployeeWeeklyHours(emp.id, state.schedule);
+    const cells = [];
+    for (let d = 0; d < 7; d++) {
+      const sh = state.schedule[emp.id] && state.schedule[emp.id][d];
+      cells.push(sh ? (sh.type === "WORK" ? `${sh.start}-${sh.end} (${sh.label})` : sh.label) : "LIBRE");
+    }
+    rows.push([
+      emp.isExternal ? "Apoyo Externo" : "Base",
+      emp.name,
+      emp.role === "cajero" ? "Cajero" : "Maestro de Masa",
+      hrs + "h",
+      ...cells
+    ]);
+  }
+
+  for (const m of state.management) {
+    const hrs = m.shifts.reduce((acc, s) => acc + calcShiftHours(s), 0);
+    const cells = m.shifts.map(sh => sh ? (sh.type === "WORK" ? `${sh.start}-${sh.end} (${sh.label})` : sh.label) : "LIBRE");
+    rows.push(["Supervisión", m.name, m.role, hrs + "h", ...cells]);
+  }
+
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const filename = `Horarios_PizzaHut_Semana${state.weekNumber}_V${state.variantNumber}.csv`;
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.exportCsv === "function") {
+    window.AndroidBridge.exportCsv(filename, csv);
+    showToast("📊 Abriendo menú para compartir CSV...");
+  } else {
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("📊 CSV descargado");
+  }
+}
+
+function printSchedule() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.printPage === "function") {
+    window.AndroidBridge.printPage();
+  } else {
+    window.print();
+  }
+}
+
+function resetAllData() {
+  if (!confirm("¿Restablecer todo el equipo y horarios a los valores iniciales de Pizza Hut?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  variantHistory = [];
+  state = createDefaultState();
+  state.schedule = generateSchedule(0, false);
+  state.variantNumber = 1;
+  state.lastChangesCount = 0;
+  changedCells = new Set();
+  hideDiffBanner();
+  saveState();
+  renderAll();
+  showToast("🔄 Datos restablecidos");
+}
+
+// --- Rendering ---
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderAll() {
+  document.getElementById("weekPill").textContent = `Semana #${state.weekNumber}`;
+  document.getElementById("variantPill").textContent = `Variante #${state.variantNumber} · ${state.lastChangesCount} cambios`;
+  document.getElementById("btnPrevVariant").disabled = variantHistory.length === 0;
+  document.getElementById("chkMasaWeekendOff").checked = !!state.prioritizeMasaWeekendOff;
+
+  renderSpecialDays();
+  renderValidation();
+  renderBaseTable();
+  renderMgmtTable();
+
+  // Clear animation set shortly after render so manual interactions don't replay old flashes
+  setTimeout(() => { changedCells = new Set(); }, 1300);
+}
+
+function renderSpecialDays() {
+  const wrap = document.getElementById("specialDaysWrap");
+  wrap.innerHTML = DAYS_SHORT.map((name, i) => `
+    <button type="button" class="day-toggle ${state.specialDays[i] ? "active" : ""}" onclick="toggleSpecialDay(${i})">
+      ${state.specialDays[i] ? "⭐ " : ""}${name}
+    </button>
+  `).join("");
+}
+
+function renderValidation() {
+  const ev = evaluateSchedule(state.schedule);
+  const panel = document.getElementById("validationPanel");
+  const title = document.getElementById("validationTitle");
+  const list = document.getElementById("validationList");
+
+  if (ev.issues.length === 0) {
+    panel.className = "validation-panel ok";
+    title.innerHTML = `<span>✅ Todas las reglas operativas de Pizza Hut cumplidas (pedidos, cierres, clases y metas de horas).</span>`;
+    list.innerHTML = "";
+  } else {
+    panel.className = "validation-panel warn";
+    title.innerHTML = `<span>⚠️ Observaciones detectadas (${ev.issues.length}) — pulsa "Generar Horario Automático" para buscar otra variante o ajusta manualmente:</span>`;
+    list.innerHTML = ev.issues.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+  }
+}
+
+function buildDayHeadersHtml() {
+  let html = `<tr><th class="sticky-col">Colaborador</th>`;
+  for (let d = 0; d < 7; d++) {
+    const cls = state.specialDays[d] ? "special-day" : (d >= 4 ? "weekend" : "");
+    let sub = "";
+    if (d === 1) sub = "📦 Pedido 11:00";
+    else if (d === 4) sub = "📦 Pedido 09:00";
+    else if (state.specialDays[d]) sub = "⭐ Especial";
+    else if (d >= 5) sub = "Fin de semana";
+    html += `<th class="${cls}">${DAYS[d]}${sub ? `<span class="day-sub">${sub}</span>` : ""}</th>`;
+  }
+  html += `</tr>`;
+  return html;
+}
+
+function renderShiftCellHtml(sh) {
+  if (!sh || sh.type === "LIBRE") {
+    return `<div class="shift-pill st-libre"><span class="shift-tag">LIBRE</span></div>`;
+  }
+  if (sh.type === "PERMISO") {
+    return `<div class="shift-pill st-permiso"><span class="shift-tag">${escapeHtml(sh.label || "PERMISO")}</span></div>`;
+  }
+  const hrs = calcShiftHours(sh);
+  return `
+    <div class="shift-pill ${sh.style || "st-custom"}">
+      <span class="shift-time">${escapeHtml(sh.start)} – ${escapeHtml(sh.end)}</span>
+      <span class="shift-tag">${escapeHtml(sh.label)}</span>
+      <span class="shift-hrs">${hrs}h</span>
+    </div>
+  `;
+}
+
+function renderBaseTable() {
+  document.getElementById("baseTableHead").innerHTML = buildDayHeadersHtml();
+  const tbody = document.getElementById("baseTableBody");
+  tbody.innerHTML = "";
+
+  for (const emp of state.employees) {
+    const hrs = calcEmployeeWeeklyHours(emp.id, state.schedule);
+    const target = Number(emp.targetHours) || 28;
+    const frees = countFreeDays(emp.id, state.schedule);
+    const hrsClass = Math.abs(hrs - target) <= 0.5 ? "hours-ok" : "hours-warn";
+
+    const row = state.schedule[emp.id] || [];
+    const wkOff = [];
+    if (row[5] && row[5].type !== "WORK") wkOff.push("Sáb");
+    if (row[6] && row[6].type !== "WORK") wkOff.push("Dom");
+
+    const tr = document.createElement("tr");
+    let html = `
+      <td class="sticky-col">
+        <div class="emp-name">
+          <span>${escapeHtml(emp.name)}</span>
+          <span class="badge ${emp.role === "cajero" ? "badge-cajero" : "badge-masa"}">${emp.role === "cajero" ? "Cajero" : "Masa"}</span>
+          ${emp.isExternal ? `<span class="badge badge-ext">Apoyo Ext</span>` : ""}
+        </div>
+        <div class="emp-stats">
+          <span class="${hrsClass}">${hrs}h / ${target}h</span>
+          <span>· ${frees} libres</span>
+          ${wkOff.length ? `<span>· Fin sem: ${wkOff.join("/")}</span>` : ""}
+          ${emp.minStart ? `<span>· ≥${emp.minStart}</span>` : ""}
+        </div>
+        <div class="emp-actions">
+          <button type="button" class="btn btn-sm" onclick="openEmployeeModal('${emp.id}')">⚙️ Config / Permisos</button>
+          <button type="button" class="btn btn-sm btn-danger" onclick="deleteEmployee('${emp.id}')" title="Eliminar personal">🗑️</button>
+        </div>
+      </td>
+    `;
+
+    for (let d = 0; d < 7; d++) {
+      const sh = row[d];
+      const flash = changedCells.has(`${emp.id}_${d}`) ? "cell-changed" : "";
+      html += `<td class="shift-cell ${flash}" onclick="openShiftModal('${emp.id}', ${d}, false)">${renderShiftCellHtml(sh)}</td>`;
+    }
+
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  }
+
+  // Daily coverage summary footer row
+  const covTr = document.createElement("tr");
+  covTr.className = "coverage-row";
+  let covHtml = `<td class="sticky-col" style="font-weight:800;">Resumen Cobertura Base</td>`;
+  const cashiers = state.employees.filter(e => e.role === "cajero");
+  const doughs = state.employees.filter(e => e.role === "masa");
+  for (let d = 0; d < 7; d++) {
+    const isPeak = (d >= 4) || state.specialDays[d];
+    const cWork = cashiers.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
+    const mWork = doughs.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
+    const cClose = cashiers.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
+    const mClose = doughs.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
+
+    const ok = isPeak ? (cWork >= 2 && mClose >= 2) : (cWork >= 1 && mWork >= 1 && (cClose + mClose) >= 2);
+    covHtml += `
+      <td class="${ok ? "cov-ok" : "cov-bad"}">
+        ${cWork} Caj · ${mWork} Masa<br/>
+        Cierre: ${cClose}C + ${mClose}M (+Sup)
+      </td>
+    `;
+  }
+  covTr.innerHTML = covHtml;
+  tbody.appendChild(covTr);
+}
+
+function renderMgmtTable() {
+  document.getElementById("mgmtTableHead").innerHTML = buildDayHeadersHtml();
+  const tbody = document.getElementById("mgmtTableBody");
+  tbody.innerHTML = "";
+
+  for (const m of state.management) {
+    const hrs = m.shifts.reduce((acc, s) => acc + calcShiftHours(s), 0);
+    const tr = document.createElement("tr");
+    let html = `
+      <td class="sticky-col">
+        <div class="emp-name">
+          <span>${escapeHtml(m.name)}</span>
+          <span class="badge badge-mgmt">Referencia</span>
+        </div>
+        <div class="emp-stats">
+          <span>${hrs}h / ${m.targetHours}h</span>
+        </div>
+      </td>
+    `;
+    for (let d = 0; d < 7; d++) {
+      html += `<td class="shift-cell" onclick="openShiftModal('${m.id}', ${d}, true)">${renderShiftCellHtml(m.shifts[d])}</td>`;
+    }
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  }
+}
+
+// --- Modal & Toast Helpers ---
+function openModal(id) {
+  document.getElementById(id).classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+// --- Init ---
+function initApp() {
+  loadState();
+  const hasSchedule = state.employees.every(e => Array.isArray(state.schedule[e.id]) && state.schedule[e.id].length === 7);
+  if (!hasSchedule) {
+    state.schedule = generateSchedule(0, false);
+    state.variantNumber = 1;
+    state.lastChangesCount = 0;
+    saveState();
+  }
+  renderAll();
+}
+
+document.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>
