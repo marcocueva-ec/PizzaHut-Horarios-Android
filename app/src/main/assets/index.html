@@ -645,7 +645,99 @@
   }
   .toast.show { transform: translateX(-50%) translateY(0); }
 
+    .day-event-btn {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid #52525B;
+    background: #27272A;
+    color: #E4E4E7;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .day-event-btn:hover { background: #3F3F46; }
+  .day-event-btn.active {
+    background: #FEF3C7;
+    color: #92400E;
+    border-color: #F59E0B;
+  }
+  .event-toggle-card {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--surface-2);
+    margin-bottom: 12px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .event-toggle-card.active {
+    border-color: #D97706;
+    background: #FFFBEB;
+  }
+  .event-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .event-toggle-label input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--ph-red);
+    cursor: pointer;
+  }
+  .event-preview-box {
+    display: none;
+    margin-top: 12px;
+    border: 1px solid #93C5FD;
+    background: #EFF6FF;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .event-preview-box.show { display: block; }
+  .event-preview-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #1E3A8A;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .event-preview-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 5px;
+  }
+  .event-preview-list li {
+    background: #FFFFFF;
+    border: 1px solid #DBEAFE;
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-success {
+    background: #15803D;
+    color: #FFFFFF;
+    border-color: #166534;
+  }
+  .btn-success:hover:not(:disabled) { background: #166534; }
+
   @media print {
+    .day-event-btn { display: none !important; }
     header, .toolbar, .strip, .emp-actions, .diff-banner, .toast { display: none !important; }
     body { background: #FFF; padding: 0; }
     .container { max-width: 100%; margin: 0; padding: 0; }
@@ -885,6 +977,53 @@
     <div class="modal-foot">
       <button class="btn" onclick="closeModal('shiftModal')">Cancelar</button>
       <button class="btn btn-primary" onclick="saveShiftModal()">Guardar Turno</button>
+    </div>
+  </div>
+</div>
+
+<!-- Special Event Day Modal -->
+<div class="modal-backdrop" id="eventModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-head">
+      <h3 id="evModalTitle">&#127881; Evento Especial</h3>
+      <button class="modal-close" onclick="closeModal('eventModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="evDayIdx" />
+      <p class="help-text">
+        Si activas <strong>Evento Especial</strong> en este d&iacute;a, el sistema lo tratar&aacute; como un <strong>S&aacute;bado reforzado</strong>: 1 cajero en la ma&ntilde;ana (o pedido), 1 persona al mediod&iacute;a y <strong>3 personas al cierre</strong> (+ supervisor/gerente).
+      </p>
+      <div id="evToggleCard" class="event-toggle-card">
+        <label class="event-toggle-label">
+          <input type="checkbox" id="evActive" onchange="onEventToggleChange()" />
+          <span>Activar Evento Especial (3 personas al cierre)</span>
+        </label>
+        <div class="field" style="margin-top:10px;">
+          <label>Nombre del evento (opcional)</label>
+          <input type="text" id="evName" placeholder="Ej. Fin de mes, Quincena, Promo 2x1" oninput="onEventToggleChange()" />
+        </div>
+      </div>
+
+      <div id="evActionRow" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnPreviewEvent" onclick="previewEventSchedule()" style="flex:1;justify-content:center;">
+          &#128260; Actualizar horarios
+        </button>
+      </div>
+
+      <div id="evPreviewBox" class="event-preview-box">
+        <div class="event-preview-title">
+          <span id="evPreviewHeader">Vista previa de turnos</span>
+          <button type="button" class="btn btn-sm" onclick="previewEventSchedule()">&#127922; Otra variante</button>
+        </div>
+        <ul id="evPreviewList" class="event-preview-list"></ul>
+        <div id="evPreviewSummary" style="margin-top:8px;font-size:11px;font-weight:700;color:#1E40AF;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" onclick="closeModal('eventModal')">Cancelar</button>
+      <button type="button" class="btn btn-success" id="btnAcceptEvent" onclick="acceptEventSchedule()" style="display:none;">
+        &#9989; Aceptar
+      </button>
     </div>
   </div>
 </div>
@@ -1213,7 +1352,7 @@ function loadState() {
       if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.management)) {
         state = parsed;
         if (!Array.isArray(state.specialDays) || state.specialDays.length !== 7) {
-          state.specialDays = [false, false, false, false, false, false, false];
+          state.specialDays = [false, false, false, false, false, false, false]; state.eventNames = ["", "", "", "", "", "", ""];
         }
         return;
       }
@@ -1225,7 +1364,8 @@ function loadState() {
 }
 
 // --- Core Randomized Schedule Generator ---
-function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers) {
+function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers, overrideSpecialDays) {
+  const spDays = overrideSpecialDays || state.specialDays;
   const sched = {};
   for (const emp of state.employees) {
     sched[emp.id] = [];
@@ -1243,9 +1383,8 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
 
   const cashiers = state.employees.filter(e => e.role === "cajero");
   const doughs = state.employees.filter(e => e.role === "masa");
-  const satThreeClosers = !!wantSatThreeClosers;
+  const satThreeClosers = !!wantSatThreeClosers || !!spDays[5];
 
-  // Step 1: Assign 2 free days per employee
   const freeDaysMap = {};
   for (const emp of state.employees) {
     freeDaysMap[emp.id] = new Set();
@@ -1259,7 +1398,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
   const shuffledCashiers = shuffle(cashiers);
   const weekendOffTaken = { 5: 0, 6: 0 };
   const maxSatOff = (satThreeClosers && state.employees.length <= 5) ? 0 : Math.max(1, cashiers.length - 2);
-  const maxSunOff = Math.max(1, cashiers.length - 2);
+  const maxSunOff = (spDays[6] && state.employees.length <= 5) ? 0 : Math.max(1, cashiers.length - 2);
 
   for (const emp of shuffledCashiers) {
     if (freeDaysMap[emp.id].size >= 2) continue;
@@ -1272,7 +1411,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
 
     for (const wd of preferredWk) {
       const limit = wd === 5 ? maxSatOff : maxSunOff;
-      if (wd >= fromDay && !state.specialDays[wd] && weekendOffTaken[wd] < limit) {
+      if (wd >= fromDay && !spDays[wd] && weekendOffTaken[wd] < limit) {
         freeDaysMap[emp.id].add(wd);
         weekendOffTaken[wd]++;
         break;
@@ -1290,7 +1429,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
       let preferredWk = emp.lastWeekendOff === 5 ? [6, 5] : (emp.lastWeekendOff === 6 ? [5, 6] : shuffle([5, 6]));
       for (const wd of preferredWk) {
         if (wd === 5 && satThreeClosers) continue;
-        if (wd >= fromDay && !state.specialDays[wd] && wkDoughTaken[wd] < maxDoughOffWk) {
+        if (wd >= fromDay && !spDays[wd] && wkDoughTaken[wd] < maxDoughOffWk) {
           freeDaysMap[emp.id].add(wd);
           wkDoughTaken[wd]++;
           break;
@@ -1314,11 +1453,11 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
     for (let d = fromDay; d < 7; d++) {
       if (freeDaysMap[emp.id].has(d)) continue;
       let weight = 0;
-      if (d <= 3) weight += 15;
+      if (spDays[d]) weight -= 260;
+      else if (d <= 3) weight += 15;
       else if (d === 4) weight += (emp.role === "masa" && doughs.length <= 2) ? -45 : -8;
       else if (d === 5) weight += satThreeClosers ? -120 : -65;
       else weight += -65;
-      if (state.specialDays[d]) weight -= 55;
       const load = weekdayOffLoad[emp.role] ? weekdayOffLoad[emp.role][d] : 0;
       weight -= load * 20;
       const blockedCount = (emp.unavailable && emp.unavailable[d]) ? emp.unavailable[d].length : 0;
@@ -1342,23 +1481,34 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
     }
   }
 
-  // Step 2: Assign shifts day-by-day
   for (let d = fromDay; d < 7; d++) {
+    const isSpecial = !!spDays[d];
     const availCashiers = shuffle(cashiers.filter(e => !sched[e.id][d]));
     const availDoughs = shuffle(doughs.filter(e => !sched[e.id][d]));
 
-    // SATURDAY (5) & SUNDAY (6): 1 Cashier Morning 11:00 + 1 Midday + 2 Closers (or 3 on Sat occasionally)
-    if (d === 5 || d === 6) {
-      const morningElig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.MANANA_11));
+    // EVENTO ESPECIAL EN CUALQUIER DIA (como Sabado con 3 cierre) O SABADO / DOMINGO
+    if (isSpecial || d === 5 || d === 6) {
+      let morningPreset = SHIFT_PRESETS.MANANA_11;
+      if (d === 1) morningPreset = SHIFT_PRESETS.PEDIDO_MAR;
+      else if (d === 4) morningPreset = SHIFT_PRESETS.PEDIDO_VIE;
+
+      const morningElig = availCashiers.filter(e => canWorkPreset(e, d, morningPreset));
+      morningElig.sort((a, b) => {
+        const aCantClose = !canWorkPreset(a, d, SHIFT_PRESETS.CIERRE) ? 0 : 1;
+        const bCantClose = !canWorkPreset(b, d, SHIFT_PRESETS.CIERRE) ? 0 : 1;
+        if (aCantClose !== bCantClose) return aCantClose - bCantClose;
+        return Math.random() - 0.5;
+      });
+
       if (morningElig.length > 0) {
-        sched[morningElig[0].id][d] = clone(SHIFT_PRESETS.MANANA_11);
+        sched[morningElig[0].id][d] = clone(morningPreset);
       } else {
         const alt = shuffle(cashiers).find(e =>
-          sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.MANANA_11)
+          sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, morningPreset)
         );
         if (alt) {
-          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
-          sched[alt.id][d] = clone(SHIFT_PRESETS.MANANA_11);
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && !spDays[x] && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          sched[alt.id][d] = clone(morningPreset);
           if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
         }
       }
@@ -1366,12 +1516,21 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
       const remCash = availCashiers.filter(e => !sched[e.id][d]);
       const remDough = availDoughs.filter(e => !sched[e.id][d]);
       const remTotal = remCash.length + remDough.length;
-      const targetClosers = (d === 5 && satThreeClosers && remTotal >= 4) ? 3 : 2;
+      const targetClosers = isSpecial
+        ? Math.min(3, remTotal)
+        : ((d === 5 && satThreeClosers && remTotal >= 4) ? 3 : 2);
 
       const midPreset = Math.random() < 0.5 ? SHIFT_PRESETS.MEDIODIA_12 : SHIFT_PRESETS.MEDIODIA_123;
-      const midPool = remCash.filter(e => canWorkPreset(e, d, midPreset))
-        .concat(remDough.filter(e => canWorkPreset(e, d, midPreset)));
-      if (midPool.length > 0) {
+      const midCash = remCash.filter(e => canWorkPreset(e, d, midPreset));
+      midCash.sort((a, b) => {
+        const aCantClose = !canWorkPreset(a, d, SHIFT_PRESETS.CIERRE) ? 0 : 1;
+        const bCantClose = !canWorkPreset(b, d, SHIFT_PRESETS.CIERRE) ? 0 : 1;
+        if (aCantClose !== bCantClose) return aCantClose - bCantClose;
+        return Math.random() - 0.5;
+      });
+      const midDough = remDough.filter(e => canWorkPreset(e, d, midPreset));
+      const midPool = midCash.concat(midDough);
+      if (midPool.length > 0 && remTotal > targetClosers) {
         sched[midPool[0].id][d] = clone(midPreset);
       }
 
@@ -1397,8 +1556,8 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
       continue;
     }
 
-    // MONDAY TO FRIDAY (0..4): Cashiers start >= 12:00 EXCEPT deliveries Tue 11:00 & Fri 09:00
-    const isPeak = (d === 4) || state.specialDays[d];
+    // LUNES A VIERNES NORMAL: Cajeros >= 12:00 salvo pedidos Mar 11:00 / Vie 09:00
+    const isPeak = (d === 4);
 
     if (d === 1) {
       const elig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR));
@@ -1409,7 +1568,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
           sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR)
         );
         if (alt) {
-          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && !spDays[x] && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
           sched[alt.id][d] = clone(SHIFT_PRESETS.PEDIDO_MAR);
           if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
         }
@@ -1424,7 +1583,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
           sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_VIE)
         );
         if (alt) {
-          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && !spDays[x] && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
           sched[alt.id][d] = clone(SHIFT_PRESETS.PEDIDO_VIE);
           if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
         }
@@ -1492,11 +1651,12 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers
     }
   }
 
-  balanceWeeklyHours(sched, fromDay);
+  balanceWeeklyHours(sched, fromDay, spDays);
   return sched;
 }
 
-function balanceWeeklyHours(sched, fromDay) {
+function balanceWeeklyHours(sched, fromDay, overrideSpecialDays) {
+  const spDays = overrideSpecialDays || state.specialDays;
   for (const emp of state.employees) {
     const target = Number(emp.targetHours) || 28;
     for (let iter = 0; iter < 16; iter++) {
@@ -1520,8 +1680,8 @@ function balanceWeeklyHours(sched, fromDay) {
 
         let minRole = 9 * 60;
         if (sh.slot === "T") minRole = 12 * 60;
-        else if (emp.role === "cajero" && d <= 4 && !sh.isDelivery) minRole = 12 * 60;
-        else if (emp.role === "cajero" && d >= 5) minRole = 11 * 60;
+        else if (emp.role === "cajero" && d <= 4 && !sh.isDelivery && !spDays[d]) minRole = 12 * 60;
+        else if (emp.role === "cajero" && (d >= 5 || spDays[d])) minRole = 11 * 60;
         const earliest = Math.max(minRole, minEmp);
         const lockedStart = !!(sh.isDelivery || sh.isMorning11);
 
@@ -1557,7 +1717,8 @@ function balanceWeeklyHours(sched, fromDay) {
   }
 }
 
-function evaluateSchedule(sched) {
+function evaluateSchedule(sched, overrideSpecialDays) {
+  const spDays = overrideSpecialDays || state.specialDays;
   let score = 1000;
   const issues = [];
   const cashiers = state.employees.filter(e => e.role === "cajero");
@@ -1582,6 +1743,7 @@ function evaluateSchedule(sched) {
   }
 
   for (let d = 0; d < 7; d++) {
+    const isSpecial = !!spDays[d];
     const workCash = cashiers.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
     const workDough = doughs.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
     const allWork = workCash.concat(workDough);
@@ -1589,7 +1751,30 @@ function evaluateSchedule(sched) {
     const closeDough = workDough.filter(e => isClosingShift(sched[e.id][d]));
     const closeTotal = closeCash.length + closeDough.length;
 
-    if (d === 5 || d === 6) {
+    if (isSpecial) {
+      const expectedMorningM = (d === 4) ? 9 * 60 : 11 * 60;
+      const hasMorning = workCash.some(e => timeToMinutes(sched[e.id][d].start) <= expectedMorningM);
+      const hasMidday = allWork.some(e => {
+        const sm = timeToMinutes(sched[e.id][d].start);
+        return sm >= 12 * 60 && sm <= 15 * 60;
+      });
+      if (!hasMorning) {
+        score -= 100;
+        issues.push(`${DAYS[d]} (Evento Especial): falta cajero de ma\u00f1ana/pedido.`);
+      }
+      if (!hasMidday) {
+        score -= 80;
+        issues.push(`${DAYS[d]} (Evento Especial): falta una persona al mediod\u00eda.`);
+      }
+      if (closeTotal < 3) {
+        score -= 140;
+        issues.push(`${DAYS[d]} (Evento Especial): deben cerrar 3 personas (como S\u00e1bado reforzado); actualmente cierran ${closeTotal}.`);
+      }
+      if (closeDough.length < 1) {
+        score -= 80;
+        issues.push(`${DAYS[d]} (Evento Especial): debe cerrar al menos 1 maestro de masa.`);
+      }
+    } else if (d === 5 || d === 6) {
       const hasMorning11 = workCash.some(e => timeToMinutes(sched[e.id][d].start) === 11 * 60);
       const hasEarlyCashier = workCash.some(e => timeToMinutes(sched[e.id][d].start) < 11 * 60);
       const hasMidday = allWork.some(e => {
@@ -1624,7 +1809,7 @@ function evaluateSchedule(sched) {
         issues.push(`${DAYS[d]}: debe cerrar al menos 1 maestro de masa.`);
       }
     } else {
-      const isPeak = (d === 4) || state.specialDays[d];
+      const isPeak = (d === 4);
       if (workCash.length < 1) {
         score -= 100;
         issues.push(`${DAYS[d]}: falta al menos 1 cajero.`);
@@ -1688,15 +1873,16 @@ function evaluateSchedule(sched) {
   return { score, issues };
 }
 
-function generateSchedule(fromDay, forceDifferent) {
+function generateSchedule(fromDay, forceDifferent, overrideSpecialDays) {
+  const spDays = overrideSpecialDays || state.specialDays;
   const currentSig = scheduleSignature(state.schedule);
-  const wantSatThreeClosers = state.specialDays[5] || (Math.random() < 0.35);
+  const wantSatThreeClosers = spDays[5] || (Math.random() < 0.35);
   let bestDiff = null;
   let bestAny = null;
 
   for (let attempt = 0; attempt < 30; attempt++) {
-    const cand = buildRandomScheduleCandidate(fromDay, state.schedule, wantSatThreeClosers);
-    const ev = evaluateSchedule(cand);
+    const cand = buildRandomScheduleCandidate(fromDay, state.schedule, wantSatThreeClosers, spDays);
+    const ev = evaluateSchedule(cand, spDays);
     const sig = scheduleSignature(cand);
     const item = { cand, score: ev.score, sig };
 
@@ -1763,7 +1949,7 @@ function nextWeekRotation() {
     emp.permissions = {};
   }
   state.weekNumber = (state.weekNumber || 1) + 1;
-  state.specialDays = [false, false, false, false, false, false, false];
+  state.specialDays = [false, false, false, false, false, false, false]; state.eventNames = ["", "", "", "", "", "", ""];
   variantHistory = [];
 
   const oldSched = clone(state.schedule);
@@ -1781,13 +1967,125 @@ function nextWeekRotation() {
 }
 
 // --- Special Days & Toggles ---
-function toggleSpecialDay(dayIdx) {
-  state.specialDays[dayIdx] = !state.specialDays[dayIdx];
+let pendingEventDraft = null;
+
+function ensureEventNames() {
+  if (!Array.isArray(state.eventNames) || state.eventNames.length !== 7) {
+    state.eventNames = ["", "", "", "", "", "", ""];
+  }
+}
+
+function openEventModal(dayIdx) {
+  ensureEventNames();
+  pendingEventDraft = null;
+
+  document.getElementById("evDayIdx").value = String(dayIdx);
+  document.getElementById("evModalTitle").textContent = "Evento Especial \u2014 " + DAYS[dayIdx];
+  document.getElementById("evActive").checked = !!state.specialDays[dayIdx];
+  document.getElementById("evName").value = state.eventNames[dayIdx] || "";
+
+  updateEventCardStyle();
+  document.getElementById("evPreviewBox").classList.remove("show");
+  document.getElementById("btnAcceptEvent").style.display = "none";
+  document.getElementById("btnPreviewEvent").style.display = state.specialDays[dayIdx] ? "inline-flex" : "none";
+
+  openModal("eventModal");
+}
+
+function updateEventCardStyle() {
+  const isAct = document.getElementById("evActive").checked;
+  const card = document.getElementById("evToggleCard");
+  if (isAct) card.classList.add("active");
+  else card.classList.remove("active");
+}
+
+function onEventToggleChange() {
+  updateEventCardStyle();
+  pendingEventDraft = null;
+  document.getElementById("evPreviewBox").classList.remove("show");
+  document.getElementById("btnAcceptEvent").style.display = "none";
+  document.getElementById("btnPreviewEvent").style.display = "inline-flex";
+}
+
+function previewEventSchedule() {
+  const dayIdx = parseInt(document.getElementById("evDayIdx").value, 10);
+  const isAct = document.getElementById("evActive").checked;
+  const evName = document.getElementById("evName").value.trim();
+
+  const tempSpecialDays = state.specialDays.slice();
+  tempSpecialDays[dayIdx] = isAct;
+
+  const candidate = generateSchedule(0, true, tempSpecialDays);
+  const diff = diffSchedules(state.schedule, candidate);
+  pendingEventDraft = {
+    dayIdx,
+    isAct,
+    evName,
+    specialDays: tempSpecialDays,
+    schedule: candidate,
+    diff
+  };
+
+  const listEl = document.getElementById("evPreviewList");
+  let closeCount = 0;
+  const itemsHtml = state.employees.map(emp => {
+    const sh = candidate[emp.id] && candidate[emp.id][dayIdx];
+    const isCl = isClosingShift(sh);
+    if (isCl) closeCount++;
+    const roleTag = emp.role === "cajero" ? "Cajero" : "Masa";
+    let shiftTxt = "LIBRE";
+    let badgeStyle = "color:#52525B;";
+    if (sh && sh.type === "WORK") {
+      shiftTxt = sh.start + " \u2013 " + sh.end + " (" + sh.label + ")";
+      badgeStyle = isCl ? "color:#991B1B;font-weight:800;" : "color:#065F46;font-weight:700;";
+    } else if (sh && sh.type === "PERMISO") {
+      shiftTxt = sh.label || "PERMISO";
+      badgeStyle = "color:#92400E;font-weight:700;";
+    }
+    return `<li><span><strong>${escapeHtml(emp.name)}</strong> <small style="color:#71717A;">(${roleTag})</small></span><span style="${badgeStyle}">${escapeHtml(shiftTxt)}</span></li>`;
+  }).join("");
+
+  listEl.innerHTML = itemsHtml;
+  document.getElementById("evPreviewHeader").textContent =
+    (isAct ? "Propuesta Evento en " : "Propuesta Normal en ") + DAYS[dayIdx] + " (" + closeCount + " al cierre)";
+  document.getElementById("evPreviewSummary").textContent =
+    "Se actualizar\u00e1n " + diff.changed.size + " turnos en la semana manteniendo metas de 28h y clases. Pulsa Aceptar para aplicar.";
+
+  document.getElementById("evPreviewBox").classList.add("show");
+  document.getElementById("btnAcceptEvent").style.display = "inline-flex";
+}
+
+function acceptEventSchedule() {
+  if (!pendingEventDraft) {
+    previewEventSchedule();
+  }
+  ensureEventNames();
+  const d = pendingEventDraft;
+  const oldSched = clone(state.schedule);
+  if (Object.keys(oldSched).length > 0) {
+    variantHistory.push({ schedule: oldSched, variantNumber: state.variantNumber });
+    if (variantHistory.length > 20) variantHistory.shift();
+  }
+
+  state.specialDays = d.specialDays;
+  state.eventNames[d.dayIdx] = d.isAct ? d.evName : "";
+  state.schedule = d.schedule;
+  state.variantNumber = (state.variantNumber || 0) + 1;
+  state.lastChangesCount = d.diff.changed.size;
+  changedCells = d.diff.changed;
+  pendingEventDraft = null;
+
+  closeModal("eventModal");
+  hideDiffBanner();
   saveState();
   renderAll();
-  showToast(state.specialDays[dayIdx]
-    ? `⭐ ${DAYS[dayIdx]} marcado como Día Especial (pulsa Generar para reforzar)`
-    : `${DAYS[dayIdx]} vuelto a día normal`);
+  showToast(d.isAct
+    ? "Evento aplicado en " + DAYS[d.dayIdx] + " (3 al cierre \u00b7 " + d.diff.changed.size + " cambios)"
+    : "Evento desactivado en " + DAYS[d.dayIdx] + " (" + d.diff.changed.size + " cambios)");
+}
+
+function toggleSpecialDay(dayIdx) {
+  openEventModal(dayIdx);
 }
 
 function toggleMasaWeekendOption() {
@@ -2253,7 +2551,7 @@ function downloadSchedulePhoto() {
         let sub = "";
         if (d === 1) sub = "Pedido 11:00";
         else if (d === 4) sub = "Pedido 09:00";
-        else if (state.specialDays[d]) sub = "D\u00eda Especial";
+        else if (state.specialDays[d]) sub = (state.eventNames && state.eventNames[d]) ? state.eventNames[d] : "Evento (3 cierre)";
         else if (d >= 5) sub = "Inicio 11:00";
 
         if (sub) {
@@ -2445,16 +2743,24 @@ function renderValidation() {
   }
 }
 
-function buildDayHeadersHtml() {
+function buildDayHeadersHtml(showEventBtn) {
+  ensureEventNames();
   let html = `<tr><th class="sticky-col">Colaborador</th>`;
   for (let d = 0; d < 7; d++) {
-    const cls = state.specialDays[d] ? "special-day" : (d >= 4 ? "weekend" : "");
+    const isEv = !!state.specialDays[d];
+    const evTitle = (state.eventNames[d] || "").trim();
+    const cls = isEv ? "special-day" : (d >= 4 ? "weekend" : "");
     let sub = "";
-    if (d === 1) sub = "📦 Pedido 11:00";
-    else if (d === 4) sub = "📦 Pedido 09:00";
-    else if (state.specialDays[d]) sub = "⭐ Especial";
-    else if (d >= 5) sub = "Fin de semana";
-    html += `<th class="${cls}">${DAYS[d]}${sub ? `<span class="day-sub">${sub}</span>` : ""}</th>`;
+    if (d === 1) sub = "Pedido 11:00";
+    else if (d === 4) sub = "Pedido 09:00";
+    else if (isEv) sub = evTitle ? evTitle : "Como S\u00e1bado (3 cierre)";
+    else if (d >= 5) sub = "Inicio 11:00";
+
+    const evBtn = showEventBtn
+      ? `<div><button type="button" class="day-event-btn ${isEv ? "active" : ""}" onclick="openEventModal(${d})">${isEv ? "&#11088; Evento (3 cierre)" : "&#127881; Evento"}</button></div>`
+      : "";
+
+    html += `<th class="${cls}">${DAYS[d]}${sub ? `<span class="day-sub">${escapeHtml(sub)}</span>` : ""}${evBtn}</th>`;
   }
   html += `</tr>`;
   return html;
@@ -2478,7 +2784,7 @@ function renderShiftCellHtml(sh) {
 }
 
 function renderBaseTable() {
-  document.getElementById("baseTableHead").innerHTML = buildDayHeadersHtml();
+  document.getElementById("baseTableHead").innerHTML = buildDayHeadersHtml(true);
   const tbody = document.getElementById("baseTableBody");
   tbody.innerHTML = "";
 
@@ -2537,12 +2843,14 @@ function renderBaseTable() {
     const mClose = doughs.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
     const totClose = cClose + mClose;
     let ok = false;
-    if (d === 5) {
+    if (state.specialDays[d]) {
+      ok = cWork >= 1 && mClose >= 1 && totClose >= 3;
+    } else if (d === 5) {
       ok = cWork >= 1 && mClose >= 1 && totClose >= 2 && totClose <= 3;
     } else if (d === 6) {
       ok = cWork >= 1 && mClose >= 1 && totClose === 2;
     } else {
-      const isPeak = (d === 4) || state.specialDays[d];
+      const isPeak = (d === 4);
       ok = isPeak ? (cWork >= 2 && mClose >= 2) : (cWork >= 1 && mWork >= 1 && totClose >= 2);
     }
     covHtml += `
