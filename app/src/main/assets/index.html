@@ -680,8 +680,9 @@
     <button class="btn" id="btnPrevVariant" onclick="restorePreviousVariant()" disabled>↩️ Variante Anterior</button>
     <button class="btn btn-dark" onclick="nextWeekRotation()">⏭️ Siguiente Semana</button>
     <button class="btn btn-warn" onclick="openEmergencyModal()">🚨 Reajuste de Urgencia</button>
-    <button class="btn" onclick="openEmployeeModal(null)">➕ Agregar Personal</button>
-    <button class="btn" onclick="exportToCSV()">📊 Exportar CSV</button>
+    <button class="btn" onclick="openEmployeeModal(null)">&#10133; Agregar Personal</button>
+    <button class="btn btn-dark" onclick="downloadSchedulePhoto()">&#128248; Foto Horarios</button>
+    <button class="btn" onclick="exportToCSV()">&#128202; Exportar CSV</button>
     <button class="btn" onclick="printSchedule()">🖨️ Imprimir / PDF</button>
     <button class="btn btn-danger" onclick="resetAllData()">🔄 Restablecer</button>
   </div>
@@ -693,8 +694,9 @@
       <div id="specialDaysWrap" class="strip-group"></div>
     </div>
     <div class="strip-group">
-      <span class="rule-chip">📦 Pedido Mar ~11:00</span>
-      <span class="rule-chip">📦 Pedido Vie ~09:00</span>
+      <span class="rule-chip">&#128230; Pedido Mar 11:00</span>
+      <span class="rule-chip">&#128230; Pedido Vie 09:00</span>
+      <span class="rule-chip">&#128347; Cajeros L&ndash;V &ge;12:00 &middot; S&ndash;D 11:00</span>
       <label class="toggle-inline" title="Si solo hay 2 Maestros de Masa y ambos deben cerrar V-S-D, activa esto si deseas priorizar que roten un día libre en fin de semana.">
         <input type="checkbox" id="chkMasaWeekendOff" onchange="toggleMasaWeekendOption()" />
         Rotar libre fin de semana a Maestros Masa
@@ -783,10 +785,10 @@
       <table class="matrix-table">
         <thead>
           <tr>
-            <th>Día</th>
-            <th>Mañana (09:00–13:00)</th>
-            <th>Tarde (13:00–17:30)</th>
-            <th>Noche / Cierre (17:30–23:30)</th>
+            <th>D&iacute;a</th>
+            <th>Ma&ntilde;ana (09:00&ndash;12:00)</th>
+            <th>Mediod&iacute;a / Tarde (12:00&ndash;17:30)</th>
+            <th>Noche / Cierre (17:30&ndash;23:30)</th>
           </tr>
         </thead>
         <tbody id="unavailMatrixBody"></tbody>
@@ -896,15 +898,16 @@ const DAYS_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const SLOTS = ["M", "T", "N"];
 
 const SHIFT_PRESETS = {
-  LIBRE:      { type: "LIBRE",   start: "",      end: "",      slot: "",  label: "LIBRE",       style: "st-libre" },
-  PERMISO:    { type: "PERMISO", start: "",      end: "",      slot: "",  label: "PERMISO",     style: "st-permiso" },
-  PEDIDO_MAR: { type: "WORK",    start: "10:30", end: "16:00", slot: "M", label: "Pedido 11h",  style: "st-pedido", isDelivery: true },
-  PEDIDO_VIE: { type: "WORK",    start: "09:00", end: "15:00", slot: "M", label: "Pedido 9h",   style: "st-pedido", isDelivery: true },
-  MANANA:     { type: "WORK",    start: "10:00", end: "15:30", slot: "M", label: "Mañana",      style: "st-manana" },
-  MEDIODIA:   { type: "WORK",    start: "12:30", end: "18:00", slot: "T", label: "Mediodía",    style: "st-mediodia" },
-  TARDE:      { type: "WORK",    start: "14:30", end: "20:00", slot: "T", label: "Tarde",       style: "st-tarde" },
-  CIERRE:     { type: "WORK",    start: "17:30", end: "23:00", slot: "N", label: "Cierre",      style: "st-cierre", isClosing: true },
-  CIERRE_6H:  { type: "WORK",    start: "17:30", end: "23:30", slot: "N", label: "Cierre",      style: "st-cierre", isClosing: true }
+  LIBRE:        { type: "LIBRE",   start: "",      end: "",      slot: "",  label: "LIBRE",           style: "st-libre" },
+  PERMISO:      { type: "PERMISO", start: "",      end: "",      slot: "",  label: "PERMISO",         style: "st-permiso" },
+  PEDIDO_MAR:   { type: "WORK",    start: "11:00", end: "16:30", slot: "M", label: "Pedido 11h",      style: "st-pedido",   isDelivery: true },
+  PEDIDO_VIE:   { type: "WORK",    start: "09:00", end: "15:00", slot: "M", label: "Pedido 9h",       style: "st-pedido",   isDelivery: true },
+  MANANA_11:    { type: "WORK",    start: "11:00", end: "16:30", slot: "M", label: "Ma\u00f1ana 11h", style: "st-manana",   isMorning11: true },
+  MEDIODIA_12:  { type: "WORK",    start: "12:00", end: "17:30", slot: "T", label: "Mediod\u00eda",   style: "st-mediodia" },
+  MEDIODIA_123: { type: "WORK",    start: "12:30", end: "18:00", slot: "T", label: "Mediod\u00eda",   style: "st-mediodia" },
+  TARDE:        { type: "WORK",    start: "14:30", end: "20:00", slot: "T", label: "Tarde",           style: "st-tarde" },
+  CIERRE:       { type: "WORK",    start: "17:30", end: "23:00", slot: "N", label: "Cierre",          style: "st-cierre",   isClosing: true },
+  CIERRE_6H:    { type: "WORK",    start: "17:30", end: "23:30", slot: "N", label: "Cierre",          style: "st-cierre",   isClosing: true }
 };
 
 function clone(obj) {
@@ -1222,7 +1225,7 @@ function loadState() {
 }
 
 // --- Core Randomized Schedule Generator ---
-function buildRandomScheduleCandidate(fromDay, baseSchedule) {
+function buildRandomScheduleCandidate(fromDay, baseSchedule, wantSatThreeClosers) {
   const sched = {};
   for (const emp of state.employees) {
     sched[emp.id] = [];
@@ -1240,9 +1243,9 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
 
   const cashiers = state.employees.filter(e => e.role === "cajero");
   const doughs = state.employees.filter(e => e.role === "masa");
+  const satThreeClosers = !!wantSatThreeClosers;
 
-  // Step 1: Decide 2 free days per employee (including existing permissions & frozen free days)
-  // Coordinate weekend off days so coverage stays strong and weekend rest rotates fairly.
+  // Step 1: Assign 2 free days per employee
   const freeDaysMap = {};
   for (const emp of state.employees) {
     freeDaysMap[emp.id] = new Set();
@@ -1253,9 +1256,11 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Assign rotated weekend off days (Sat=5 or Sun=6) for cashiers
   const shuffledCashiers = shuffle(cashiers);
   const weekendOffTaken = { 5: 0, 6: 0 };
+  const maxSatOff = (satThreeClosers && state.employees.length <= 5) ? 0 : Math.max(1, cashiers.length - 2);
+  const maxSunOff = Math.max(1, cashiers.length - 2);
+
   for (const emp of shuffledCashiers) {
     if (freeDaysMap[emp.id].size >= 2) continue;
     if (freeDaysMap[emp.id].has(5) || freeDaysMap[emp.id].has(6)) continue;
@@ -1265,10 +1270,9 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     else if (emp.lastWeekendOff === 6) preferredWk = [5, 6];
     else preferredWk = shuffle([5, 6]);
 
-    // Avoid leaving fewer than 2 cashiers on Sat/Sun if we have >=3 cashiers
-    const maxOffPerWkDay = Math.max(1, cashiers.length - 2);
     for (const wd of preferredWk) {
-      if (wd >= fromDay && !state.specialDays[wd] && weekendOffTaken[wd] < maxOffPerWkDay) {
+      const limit = wd === 5 ? maxSatOff : maxSunOff;
+      if (wd >= fromDay && !state.specialDays[wd] && weekendOffTaken[wd] < limit) {
         freeDaysMap[emp.id].add(wd);
         weekendOffTaken[wd]++;
         break;
@@ -1276,8 +1280,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Assign weekend off for dough masters if >= 3 doughs OR user toggled prioritizeMasaWeekendOff
-  if (doughs.length >= 3 || state.prioritizeMasaWeekendOff) {
+  if (doughs.length >= 3 || (state.prioritizeMasaWeekendOff && !satThreeClosers)) {
     const shuffledDoughs = shuffle(doughs);
     const wkDoughTaken = { 5: 0, 6: 0 };
     const maxDoughOffWk = Math.max(1, doughs.length - (doughs.length >= 3 ? 2 : 1));
@@ -1286,6 +1289,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
       if (freeDaysMap[emp.id].has(5) || freeDaysMap[emp.id].has(6)) continue;
       let preferredWk = emp.lastWeekendOff === 5 ? [6, 5] : (emp.lastWeekendOff === 6 ? [5, 6] : shuffle([5, 6]));
       for (const wd of preferredWk) {
+        if (wd === 5 && satThreeClosers) continue;
         if (wd >= fromDay && !state.specialDays[wd] && wkDoughTaken[wd] < maxDoughOffWk) {
           freeDaysMap[emp.id].add(wd);
           wkDoughTaken[wd]++;
@@ -1295,7 +1299,6 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Fill remaining free days up to 2 per employee on weekdays (Mon-Thu preferred for doughs & cashiers)
   const weekdayOffLoad = { cajero: [0,0,0,0,0,0,0], masa: [0,0,0,0,0,0,0] };
   for (const emp of state.employees) {
     for (const d of freeDaysMap[emp.id]) {
@@ -1307,24 +1310,19 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     const needed = 2 - freeDaysMap[emp.id].size;
     if (needed <= 0) continue;
 
-    // Candidate days >= fromDay not already free
     let candidates = [];
     for (let d = fromDay; d < 7; d++) {
       if (freeDaysMap[emp.id].has(d)) continue;
-      // Avoid taking Fri/Sat/Sun off if special or if dough with <=2 staff and !prioritizeMasaWeekendOff
       let weight = 0;
-      if (d <= 3) weight += 10; // Mon-Thu preferred for remaining free days
-      if (d === 4) weight += (emp.role === "masa" && doughs.length <= 2) ? -40 : -5;
-      if (d >= 5) weight += (emp.role === "masa" && doughs.length <= 2 && !state.prioritizeMasaWeekendOff) ? -60 : -15;
-      if (state.specialDays[d]) weight -= 45;
-      // Spread off days so not everyone of same role is off the same day
+      if (d <= 3) weight += 15;
+      else if (d === 4) weight += (emp.role === "masa" && doughs.length <= 2) ? -45 : -8;
+      else if (d === 5) weight += satThreeClosers ? -120 : -65;
+      else weight += -65;
+      if (state.specialDays[d]) weight -= 55;
       const load = weekdayOffLoad[emp.role] ? weekdayOffLoad[emp.role][d] : 0;
-      weight -= load * 18;
-      // Slight preference to give free day on days where employee has many class blocks
+      weight -= load * 20;
       const blockedCount = (emp.unavailable && emp.unavailable[d]) ? emp.unavailable[d].length : 0;
-      weight += blockedCount * 3;
-      // Randomness for diverse variants
-      weight += Math.random() * 14;
+      weight += blockedCount * 3 + Math.random() * 14;
       candidates.push({ d, weight });
     }
     candidates.sort((a, b) => b.weight - a.weight);
@@ -1336,7 +1334,6 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Mark chosen free days in schedule
   for (const emp of state.employees) {
     for (const d of freeDaysMap[emp.id]) {
       if (!sched[emp.id][d]) {
@@ -1345,20 +1342,69 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Step 2: Assign shifts day-by-day from fromDay..6
+  // Step 2: Assign shifts day-by-day
   for (let d = fromDay; d < 7; d++) {
-    const isPeak = (d >= 4) || state.specialDays[d]; // Fri, Sat, Sun or Special Day
     const availCashiers = shuffle(cashiers.filter(e => !sched[e.id][d]));
     const availDoughs = shuffle(doughs.filter(e => !sched[e.id][d]));
 
-    // 2A. Delivery shifts first (Tuesday 11am & Friday 9am)
+    // SATURDAY (5) & SUNDAY (6): 1 Cashier Morning 11:00 + 1 Midday + 2 Closers (or 3 on Sat occasionally)
+    if (d === 5 || d === 6) {
+      const morningElig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.MANANA_11));
+      if (morningElig.length > 0) {
+        sched[morningElig[0].id][d] = clone(SHIFT_PRESETS.MANANA_11);
+      } else {
+        const alt = shuffle(cashiers).find(e =>
+          sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.MANANA_11)
+        );
+        if (alt) {
+          const swapDay = shuffle([0, 2, 3].filter(x => x >= fromDay && (!sched[alt.id][x] || sched[alt.id][x].type === "WORK")))[0];
+          sched[alt.id][d] = clone(SHIFT_PRESETS.MANANA_11);
+          if (swapDay !== undefined) sched[alt.id][swapDay] = clone(SHIFT_PRESETS.LIBRE);
+        }
+      }
+
+      const remCash = availCashiers.filter(e => !sched[e.id][d]);
+      const remDough = availDoughs.filter(e => !sched[e.id][d]);
+      const remTotal = remCash.length + remDough.length;
+      const targetClosers = (d === 5 && satThreeClosers && remTotal >= 4) ? 3 : 2;
+
+      const midPreset = Math.random() < 0.5 ? SHIFT_PRESETS.MEDIODIA_12 : SHIFT_PRESETS.MEDIODIA_123;
+      const midPool = remCash.filter(e => canWorkPreset(e, d, midPreset))
+        .concat(remDough.filter(e => canWorkPreset(e, d, midPreset)));
+      if (midPool.length > 0) {
+        sched[midPool[0].id][d] = clone(midPreset);
+      }
+
+      const remAfter = remDough.concat(remCash).filter(e => !sched[e.id][d]);
+      remAfter.sort((a, b) => {
+        const pa = a.minStart ? 0 : (a.role === "masa" ? 1 : 2);
+        const pb = b.minStart ? 0 : (b.role === "masa" ? 1 : 2);
+        if (pa !== pb) return pa - pb;
+        return Math.random() - 0.5;
+      });
+
+      let closersCount = 0;
+      for (const emp of remAfter) {
+        if (closersCount < targetClosers && canWorkPreset(emp, d, SHIFT_PRESETS.CIERRE)) {
+          sched[emp.id][d] = clone(SHIFT_PRESETS.CIERRE);
+          closersCount++;
+        } else {
+          const extraOpts = [SHIFT_PRESETS.TARDE, SHIFT_PRESETS.MEDIODIA_123, SHIFT_PRESETS.MEDIODIA_12]
+            .filter(p => canWorkPreset(emp, d, p));
+          sched[emp.id][d] = extraOpts.length > 0 ? clone(extraOpts[0]) : clone(SHIFT_PRESETS.LIBRE);
+        }
+      }
+      continue;
+    }
+
+    // MONDAY TO FRIDAY (0..4): Cashiers start >= 12:00 EXCEPT deliveries Tue 11:00 & Fri 09:00
+    const isPeak = (d === 4) || state.specialDays[d];
+
     if (d === 1) {
       const elig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR));
       if (elig.length > 0) {
-        const picked = elig[0];
-        sched[picked.id][d] = clone(SHIFT_PRESETS.PEDIDO_MAR);
+        sched[elig[0].id][d] = clone(SHIFT_PRESETS.PEDIDO_MAR);
       } else {
-        // Fallback: if all eligible cashiers had Tuesday as LIBRE, swap LIBRE with another weekday!
         const alt = shuffle(cashiers).find(e =>
           sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_MAR)
         );
@@ -1372,8 +1418,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     if (d === 4) {
       const elig = availCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_VIE));
       if (elig.length > 0) {
-        const picked = elig[0];
-        sched[picked.id][d] = clone(SHIFT_PRESETS.PEDIDO_VIE);
+        sched[elig[0].id][d] = clone(SHIFT_PRESETS.PEDIDO_VIE);
       } else {
         const alt = shuffle(cashiers).find(e =>
           sched[e.id][d] && sched[e.id][d].type === "LIBRE" && canWorkPreset(e, d, SHIFT_PRESETS.PEDIDO_VIE)
@@ -1386,78 +1431,59 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
       }
     }
 
-    // 2B. Dough Masters for day d
-    const remDoughs = shuffle(doughs.filter(e => !sched[e.id][d]));
+    const remDoughs = availDoughs.filter(e => !sched[e.id][d]);
+    remDoughs.sort((a, b) => {
+      const aOnly = (!canWorkPreset(a, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(a, d, SHIFT_PRESETS.MEDIODIA_12)) ? 1 : 0;
+      const bOnly = (!canWorkPreset(b, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(b, d, SHIFT_PRESETS.MEDIODIA_12)) ? 1 : 0;
+      return bOnly - aOnly;
+    });
+
     let doughClosers = 0;
     const neededDoughClosers = isPeak ? Math.min(2, remDoughs.length) : 1;
-
-    // Sort doughs so those who can ONLY close (e.g. minStart 17:30) get closing first
-    remDoughs.sort((a, b) => {
-      const aOnlyNight = (!canWorkPreset(a, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(a, d, SHIFT_PRESETS.MANANA)) ? 1 : 0;
-      const bOnlyNight = (!canWorkPreset(b, d, SHIFT_PRESETS.TARDE) && !canWorkPreset(b, d, SHIFT_PRESETS.MANANA)) ? 1 : 0;
-      return bOnlyNight - aOnlyNight;
-    });
 
     for (const emp of remDoughs) {
       if (doughClosers < neededDoughClosers && canWorkPreset(emp, d, SHIFT_PRESETS.CIERRE)) {
         sched[emp.id][d] = clone(SHIFT_PRESETS.CIERRE);
         doughClosers++;
       } else if (!isPeak && doughClosers < 2 && canWorkPreset(emp, d, SHIFT_PRESETS.CIERRE) && Math.random() < 0.45) {
-        // Mon-Thu can optionally close with 2 dough masters
         sched[emp.id][d] = clone(SHIFT_PRESETS.CIERRE);
         doughClosers++;
       } else {
-        const opts = shuffle([SHIFT_PRESETS.TARDE, SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.MANANA, SHIFT_PRESETS.CIERRE])
+        const opts = shuffle([SHIFT_PRESETS.TARDE, SHIFT_PRESETS.MEDIODIA_12, SHIFT_PRESETS.MEDIODIA_123, SHIFT_PRESETS.CIERRE])
           .filter(p => canWorkPreset(emp, d, p));
         sched[emp.id][d] = opts.length > 0 ? clone(opts[0]) : clone(SHIFT_PRESETS.LIBRE);
-        if (sched[emp.id][d].isClosing) doughClosers++;
+        if (isClosingShift(sched[emp.id][d])) doughClosers++;
       }
     }
 
-    // 2C. Cashiers for day d
     const remCashiers = shuffle(cashiers.filter(e => !sched[e.id][d]));
-    let hasMorningCashier = cashiers.some(e => sched[e.id][d] && sched[e.id][d].type === "WORK" && sched[e.id][d].slot === "M");
     let hasMiddayCashier = cashiers.some(e => sched[e.id][d] && sched[e.id][d].type === "WORK" && sched[e.id][d].slot === "T");
     let hasClosingCashier = cashiers.some(e => sched[e.id][d] && isClosingShift(sched[e.id][d]));
-
-    // Ensure closing coverage: Mon-Thu needs (doughClosers + closingCashiers >= 2); Fri-Sun/Special needs closing cashier too
     const needCashierCloser = isPeak || (doughClosers < 2);
 
-    // Order cashiers so constrained cashiers (e.g. Cajero 1 who cannot work certain slots) are placed carefully
     remCashiers.sort((a, b) => {
       const aBlocks = (a.unavailable && a.unavailable[d]) ? a.unavailable[d].length : 0;
       const bBlocks = (b.unavailable && b.unavailable[d]) ? b.unavailable[d].length : 0;
       return bBlocks - aBlocks;
     });
 
-    // First ensure a closing cashier if needed
     if (needCashierCloser && !hasClosingCashier) {
       const closerElig = shuffle(remCashiers.filter(e => canWorkPreset(e, d, SHIFT_PRESETS.CIERRE)));
       if (closerElig.length > 0) {
-        const picked = closerElig[0];
-        sched[picked.id][d] = clone(SHIFT_PRESETS.CIERRE);
+        sched[closerElig[0].id][d] = clone(SHIFT_PRESETS.CIERRE);
         hasClosingCashier = true;
       }
     }
 
-    // Place remaining cashiers into morning, midday, afternoon, or extra closing
     for (const emp of remCashiers) {
       if (sched[emp.id][d]) continue;
       let desired = [];
-      if (isPeak) {
-        if (!hasMorningCashier) desired.push(SHIFT_PRESETS.MANANA);
-        if (!hasMiddayCashier) desired.push(SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE);
-        if (!hasClosingCashier) desired.push(SHIFT_PRESETS.CIERRE);
-        desired.push(...shuffle([SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.MANANA, SHIFT_PRESETS.TARDE, SHIFT_PRESETS.CIERRE]));
-      } else {
-        if (!hasMorningCashier) desired.push(SHIFT_PRESETS.MANANA);
-        if (!hasMiddayCashier) desired.push(SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE);
-        desired.push(...shuffle([SHIFT_PRESETS.MANANA, SHIFT_PRESETS.MEDIODIA, SHIFT_PRESETS.TARDE, SHIFT_PRESETS.CIERRE]));
-      }
+      if (!hasMiddayCashier) desired.push(SHIFT_PRESETS.MEDIODIA_12, SHIFT_PRESETS.MEDIODIA_123);
+      if (!hasClosingCashier && isPeak) desired.push(SHIFT_PRESETS.CIERRE);
+      desired.push(...shuffle([SHIFT_PRESETS.MEDIODIA_12, SHIFT_PRESETS.MEDIODIA_123, SHIFT_PRESETS.TARDE, SHIFT_PRESETS.CIERRE]));
       const valid = desired.find(p => canWorkPreset(emp, d, p));
       if (valid) {
         sched[emp.id][d] = clone(valid);
-        if (valid.slot === "M") hasMorningCashier = true;
         if (valid.slot === "T") hasMiddayCashier = true;
         if (valid.isClosing) hasClosingCashier = true;
       } else {
@@ -1466,9 +1492,7 @@ function buildRandomScheduleCandidate(fromDay, baseSchedule) {
     }
   }
 
-  // Step 3: Balance weekly hours to hit each employee's targetHours (e.g. 28h) accurately
   balanceWeeklyHours(sched, fromDay);
-
   return sched;
 }
 
@@ -1492,14 +1516,20 @@ function balanceWeeklyHours(sched, fromDay) {
         const eM = timeToMinutes(sh.end);
         const dur = calcShiftHours(sh);
         const blocked = (emp.unavailable && emp.unavailable[d]) ? emp.unavailable[d] : [];
-        const minM = emp.minStart ? timeToMinutes(emp.minStart) : 8 * 60;
+        const minEmp = emp.minStart ? timeToMinutes(emp.minStart) : 8 * 60;
+
+        let minRole = 9 * 60;
+        if (sh.slot === "T") minRole = 12 * 60;
+        else if (emp.role === "cajero" && d <= 4 && !sh.isDelivery) minRole = 12 * 60;
+        else if (emp.role === "cajero" && d >= 5) minRole = 11 * 60;
+        const earliest = Math.max(minRole, minEmp);
+        const lockedStart = !!(sh.isDelivery || sh.isMorning11);
 
         if (diff > 0 && dur < 7.5) {
-          // Try adding 30 min at end (up to 23:30) or start earlier if allowed
           const canExtendEnd = (eM + 30 <= 23 * 60 + 30) && !(eM < 17 * 60 + 30 && eM + 30 > 17 * 60 + 30 && blocked.includes("N"));
-          const canStartEarlier = (!sh.isDelivery) && (sM - 30 >= Math.max(9 * 60, minM)) && !(sM >= 12 * 60 && sM - 30 < 12 * 60 && blocked.includes("M"));
+          const canStartEarlier = (!lockedStart) && (sM - 30 >= earliest) && !(sM >= 12 * 60 && sM - 30 < 12 * 60 && blocked.includes("M"));
 
-          if (canExtendEnd && (!canStartEarlier || Math.random() < 0.65)) {
+          if (canExtendEnd && (!canStartEarlier || Math.random() < 0.7)) {
             sh.end = minutesToTime(eM + 30);
             adjusted = true;
             break;
@@ -1509,9 +1539,8 @@ function balanceWeeklyHours(sched, fromDay) {
             break;
           }
         } else if (diff < 0 && dur > 4.0) {
-          // Try trimming 30 min without breaking closing (end >= 23:00) or delivery start
-          const canTrimEnd = (!isClosingShift(sh)) && (eM - 30 > sM + 240);
-          const canTrimStart = (!sh.isDelivery) && (sM + 30 < eM - 240) && (!isClosingShift(sh) || sM + 30 <= 18 * 60);
+          const canTrimEnd = (!isClosingShift(sh)) && (eM - 30 >= sM + 240);
+          const canTrimStart = (!lockedStart) && (sM + 30 <= eM - 240) && (!isClosingShift(sh) || sM + 30 <= 18 * 60);
           if (canTrimEnd) {
             sh.end = minutesToTime(eM - 30);
             adjusted = true;
@@ -1531,8 +1560,6 @@ function balanceWeeklyHours(sched, fromDay) {
 function evaluateSchedule(sched) {
   let score = 1000;
   const issues = [];
-
-  // 1. Deliveries
   const cashiers = state.employees.filter(e => e.role === "cajero");
   const doughs = state.employees.filter(e => e.role === "masa");
 
@@ -1542,7 +1569,7 @@ function evaluateSchedule(sched) {
   });
   if (!tueDeliveryOk) {
     score -= 120;
-    issues.push("Martes (11:00 AM): falta un cajero cubriendo la recepción del pedido.");
+    issues.push("Martes (11:00 AM): falta un cajero entrando a las 11:00 para recibir el pedido.");
   }
 
   const friDeliveryOk = cashiers.some(e => {
@@ -1551,46 +1578,88 @@ function evaluateSchedule(sched) {
   });
   if (!friDeliveryOk) {
     score -= 120;
-    issues.push("Viernes (09:00 AM): falta un cajero desde las 09:00 para recibir el pedido.");
+    issues.push("Viernes (09:00 AM): falta un cajero entrando a las 09:00 para recibir el pedido.");
   }
 
-  // 2. Daily coverage & closings
   for (let d = 0; d < 7; d++) {
-    const isPeak = (d >= 4) || state.specialDays[d];
     const workCash = cashiers.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
     const workDough = doughs.filter(e => sched[e.id] && sched[e.id][d] && sched[e.id][d].type === "WORK");
+    const allWork = workCash.concat(workDough);
     const closeCash = workCash.filter(e => isClosingShift(sched[e.id][d]));
     const closeDough = workDough.filter(e => isClosingShift(sched[e.id][d]));
+    const closeTotal = closeCash.length + closeDough.length;
 
-    if (workCash.length < 1) {
-      score -= 100;
-      issues.push(`${DAYS[d]}: falta al menos 1 cajero.`);
-    }
-    if (workDough.length < 1) {
-      score -= 100;
-      issues.push(`${DAYS[d]}: falta al menos 1 maestro de masa.`);
-    }
-
-    if (!isPeak) {
-      // Mon-Thu: closing needs >= 2 base staff (1 cashier + 1 dough OR 2 doughs) + supervisor = 3 total
-      if ((closeCash.length + closeDough.length) < 2 || closeDough.length < 1) {
+    if (d === 5 || d === 6) {
+      const hasMorning11 = workCash.some(e => timeToMinutes(sched[e.id][d].start) === 11 * 60);
+      const hasEarlyCashier = workCash.some(e => timeToMinutes(sched[e.id][d].start) < 11 * 60);
+      const hasMidday = allWork.some(e => {
+        const sm = timeToMinutes(sched[e.id][d].start);
+        return sm >= 12 * 60 && sm <= 15 * 60;
+      });
+      if (hasEarlyCashier) {
+        score -= 90;
+        issues.push(`${DAYS[d]}: el turno de cajero en fin de semana empieza desde las 11:00 AM.`);
+      }
+      if (!hasMorning11) {
+        score -= 100;
+        issues.push(`${DAYS[d]}: falta un cajero en la ma\u00f1ana entrando a las 11:00 AM.`);
+      }
+      if (!hasMidday) {
+        score -= 90;
+        issues.push(`${DAYS[d]}: falta una persona en el turno del mediod\u00eda.`);
+      }
+      if (d === 5) {
+        if (closeTotal < 2 || closeTotal > 3) {
+          score -= 90;
+          issues.push(`S\u00e1bado: el cierre debe tener 2 personas (o 3 de vez en cuando); actualmente hay ${closeTotal}.`);
+        }
+      } else {
+        if (closeTotal !== 2) {
+          score -= 80;
+          issues.push(`Domingo: el cierre debe tener 2 personas; actualmente hay ${closeTotal}.`);
+        }
+      }
+      if (closeDough.length < 1) {
         score -= 80;
-        issues.push(`${DAYS[d]}: cierre incompleto (se requieren 2 base al cierre + supervisor/gerente).`);
+        issues.push(`${DAYS[d]}: debe cerrar al menos 1 maestro de masa.`);
       }
     } else {
-      // Fri-Sun or Special Day
-      if (workCash.length < 2) {
-        score -= 70;
-        issues.push(`${DAYS[d]} (${state.specialDays[d] ? "Día Especial" : "Fin de semana"}): se requieren al menos 2 cajeros cubriendo bloques.`);
+      const isPeak = (d === 4) || state.specialDays[d];
+      if (workCash.length < 1) {
+        score -= 100;
+        issues.push(`${DAYS[d]}: falta al menos 1 cajero.`);
       }
-      if (closeDough.length < 2) {
-        score -= (state.prioritizeMasaWeekendOff && doughs.length <= 2) ? 20 : 85;
-        issues.push(`${DAYS[d]}: cierre requiere 2 maestros de masa (+ gerente/supervisor).`);
+      if (workDough.length < 1) {
+        score -= 100;
+        issues.push(`${DAYS[d]}: falta al menos 1 maestro de masa.`);
+      }
+      for (const e of workCash) {
+        const sh = sched[e.id][d];
+        const sm = timeToMinutes(sh.start);
+        const allowedEarly = (d === 1 && sm >= 11 * 60 && sh.isDelivery) || (d === 4 && sm >= 9 * 60 && sh.isDelivery);
+        if (sm < 12 * 60 && !allowedEarly) {
+          score -= 85;
+          issues.push(`${DAYS[d]} (${e.name}): de Lunes a Viernes los cajeros empiezan desde las 12:00 (salvo pedido Mar 11:00 / Vie 09:00).`);
+        }
+      }
+      if (!isPeak) {
+        if (closeTotal < 2 || closeDough.length < 1) {
+          score -= 80;
+          issues.push(`${DAYS[d]}: cierre incompleto (se requieren 2 base al cierre + supervisor/gerente).`);
+        }
+      } else {
+        if (workCash.length < 2) {
+          score -= 70;
+          issues.push(`${DAYS[d]}: se requieren al menos 2 cajeros.`);
+        }
+        if (closeDough.length < 2) {
+          score -= 85;
+          issues.push(`${DAYS[d]}: cierre requiere 2 maestros de masa (+ gerente/supervisor).`);
+        }
       }
     }
   }
 
-  // 3. Employee constraints, target hours, and 2 free days
   for (const emp of state.employees) {
     const hrs = calcEmployeeWeeklyHours(emp.id, sched);
     const target = Number(emp.targetHours) || 28;
@@ -1602,7 +1671,7 @@ function evaluateSchedule(sched) {
     const frees = countFreeDays(emp.id, sched);
     if (frees < 2) {
       score -= 60;
-      issues.push(`${emp.name}: tiene solo ${frees} día(s) libre(s) (deben ser 2).`);
+      issues.push(`${emp.name}: tiene solo ${frees} d\u00eda(s) libre(s) (deben ser 2).`);
     }
     for (let d = 0; d < 7; d++) {
       const sh = sched[emp.id] && sched[emp.id][d];
@@ -1610,7 +1679,7 @@ function evaluateSchedule(sched) {
         const slot = sh.slot || inferSlotFromStart(sh.start);
         if (!canWorkSlot(emp, d, slot, sh.start)) {
           score -= 200;
-          issues.push(`${emp.name} (${DAYS_SHORT[d]}): turno ${sh.start}-${sh.end} cruza con clases, permiso u hora mínima.`);
+          issues.push(`${emp.name} (${DAYS_SHORT[d]}): turno ${sh.start}-${sh.end} cruza con clases, permiso u hora m\u00ednima.`);
         }
       }
     }
@@ -1621,11 +1690,12 @@ function evaluateSchedule(sched) {
 
 function generateSchedule(fromDay, forceDifferent) {
   const currentSig = scheduleSignature(state.schedule);
+  const wantSatThreeClosers = state.specialDays[5] || (Math.random() < 0.35);
   let bestDiff = null;
   let bestAny = null;
 
   for (let attempt = 0; attempt < 30; attempt++) {
-    const cand = buildRandomScheduleCandidate(fromDay, state.schedule);
+    const cand = buildRandomScheduleCandidate(fromDay, state.schedule, wantSatThreeClosers);
     const ev = evaluateSchedule(cand);
     const sig = scheduleSignature(cand);
     const item = { cand, score: ev.score, sig };
@@ -1636,7 +1706,6 @@ function generateSchedule(fromDay, forceDifferent) {
     }
   }
 
-  // Prefer a strictly different high-scoring variant when forceDifferent is true
   if (forceDifferent && bestDiff && bestDiff.score >= bestAny.score - 25) {
     return bestDiff.cand;
   }
@@ -1951,15 +2020,16 @@ function openShiftModal(empId, dayIdx, isMgmt) {
 
   const presetGrid = document.getElementById("presetGrid");
   const presetsList = [
-    { key: "LIBRE", title: "Libre", sub: "Día libre" },
-    { key: "PERMISO", title: "Permiso", sub: "Ausencia autorizada" },
-    { key: "PEDIDO_VIE", title: "Pedido 9h", sub: "09:00 – 15:00 (6h)" },
-    { key: "PEDIDO_MAR", title: "Pedido 11h", sub: "10:30 – 16:00 (5.5h)" },
-    { key: "MANANA", title: "Mañana", sub: "10:00 – 15:30 (5.5h)" },
-    { key: "MEDIODIA", title: "Mediodía", sub: "12:30 – 18:00 (5.5h)" },
-    { key: "TARDE", title: "Tarde", sub: "14:30 – 20:00 (5.5h)" },
-    { key: "CIERRE", title: "Cierre", sub: "17:30 – 23:00 (5.5h)" },
-    { key: "CIERRE_6H", title: "Cierre 6h", sub: "17:30 – 23:30 (6h)" }
+    { key: "LIBRE",        title: "Libre",               sub: "D\u00eda libre" },
+    { key: "PERMISO",      title: "Permiso",             sub: "Ausencia autorizada" },
+    { key: "PEDIDO_VIE",   title: "Pedido Vie 9h",       sub: "09:00 \u2013 15:00 (6h)" },
+    { key: "PEDIDO_MAR",   title: "Pedido Mar 11h",      sub: "11:00 \u2013 16:30 (5.5h)" },
+    { key: "MANANA_11",    title: "Ma\u00f1ana 11h (S-D)", sub: "11:00 \u2013 16:30 (5.5h)" },
+    { key: "MEDIODIA_12",  title: "Mediod\u00eda 12h",   sub: "12:00 \u2013 17:30 (5.5h)" },
+    { key: "MEDIODIA_123", title: "Mediod\u00eda 12:30", sub: "12:30 \u2013 18:00 (5.5h)" },
+    { key: "TARDE",        title: "Tarde",               sub: "14:30 \u2013 20:00 (5.5h)" },
+    { key: "CIERRE",       title: "Cierre",              sub: "17:30 \u2013 23:00 (5.5h)" },
+    { key: "CIERRE_6H",    title: "Cierre 6h",           sub: "17:30 \u2013 23:30 (6h)" }
   ];
   presetGrid.innerHTML = presetsList.map(p => `
     <button type="button" class="preset-btn" onclick="applyQuickPreset('${p.key}')">
@@ -2068,6 +2138,245 @@ function printSchedule() {
     window.AndroidBridge.printPage();
   } else {
     window.print();
+  }
+}
+
+function downloadSchedulePhoto() {
+  try {
+    const pad = 34;
+    const colNameW = 240;
+    const colDayW = 190;
+    const width = pad * 2 + colNameW + colDayW * 7;
+    const headerH = 92;
+    const secTitleH = 38;
+    const thH = 48;
+    const rowH = 66;
+    const footerH = 44;
+    const gap = 24;
+
+    const baseRows = state.employees.length;
+    const mgmtRows = state.management.length;
+    const height = pad + headerH + 16
+      + secTitleH + thH + (baseRows * rowH) + footerH
+      + gap + secTitleH + thH + (mgmtRows * rowH) + pad + 18;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, width, height);
+
+    function rr(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    const stylePalette = {
+      "st-libre":    { bg: "#F4F4F5", bd: "#D4D4D8", fg: "#52525B" },
+      "st-permiso":  { bg: "#FEF3C7", bd: "#F59E0B", fg: "#92400E" },
+      "st-pedido":   { bg: "#DBEAFE", bd: "#60A5FA", fg: "#1E3A8A" },
+      "st-manana":   { bg: "#ECFDF5", bd: "#34D399", fg: "#065F46" },
+      "st-mediodia": { bg: "#E0F2FE", bd: "#38BDF8", fg: "#075985" },
+      "st-tarde":    { bg: "#F5F3FF", bd: "#A78BFA", fg: "#5B21B6" },
+      "st-cierre":   { bg: "#FEF2F2", bd: "#F87171", fg: "#991B1B" },
+      "st-custom":   { bg: "#F3F4F6", bd: "#9CA3AF", fg: "#1F2937" }
+    };
+
+    let y = pad;
+    rr(pad, y, width - pad * 2, headerH, 14);
+    ctx.fillStyle = "#18181B";
+    ctx.fill();
+    ctx.fillStyle = "#EE3124";
+    ctx.fillRect(pad, y + headerH - 7, width - pad * 2, 7);
+
+    rr(pad + 20, y + 18, 50, 50, 11);
+    ctx.fillStyle = "#EE3124";
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PH", pad + 45, y + 44);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText("HORARIOS PIZZA HUT \u2014 Semana #" + state.weekNumber, pad + 86, y + 36);
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = "600 14px sans-serif";
+    ctx.fillText("Pedidos: Mar 11:00 / Vie 09:00  |  Cajeros L\u2013V desde 12:00  |  S\u00e1b y Dom desde 11:00", pad + 86, y + 63);
+
+    y += headerH + 16;
+
+    function drawTableHeader(title, startY) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#18181B";
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillText(title, pad + 4, startY + 22);
+      const ty = startY + secTitleH;
+
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(pad, ty, colNameW + colDayW * 7, thH);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("COLABORADOR", pad + 14, ty + thH / 2);
+
+      ctx.textAlign = "center";
+      for (let d = 0; d < 7; d++) {
+        const cx = pad + colNameW + d * colDayW;
+        if (state.specialDays[d]) {
+          ctx.fillStyle = "#92400E";
+          ctx.fillRect(cx, ty, colDayW, thH);
+        } else if (d >= 4) {
+          ctx.fillStyle = "#27272A";
+          ctx.fillRect(cx, ty, colDayW, thH);
+        }
+        ctx.strokeStyle = "#3F3F46";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx, ty, colDayW, thH);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "bold 15px sans-serif";
+        let sub = "";
+        if (d === 1) sub = "Pedido 11:00";
+        else if (d === 4) sub = "Pedido 09:00";
+        else if (state.specialDays[d]) sub = "D\u00eda Especial";
+        else if (d >= 5) sub = "Inicio 11:00";
+
+        if (sub) {
+          ctx.fillText(DAYS[d], cx + colDayW / 2, ty + 17);
+          ctx.fillStyle = "#E4E4E7";
+          ctx.font = "600 11px sans-serif";
+          ctx.fillText(sub, cx + colDayW / 2, ty + 35);
+        } else {
+          ctx.fillText(DAYS[d], cx + colDayW / 2, ty + thH / 2);
+        }
+      }
+      return ty + thH;
+    }
+
+    function drawRow(name, subInfo, shifts, ry, idx) {
+      ctx.fillStyle = idx % 2 === 0 ? "#FFFFFF" : "#FAFAFA";
+      ctx.fillRect(pad, ry, colNameW + colDayW * 7, rowH);
+      ctx.strokeStyle = "#E4E4E7";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad, ry, colNameW, rowH);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#18181B";
+      ctx.font = "bold 14px sans-serif";
+      const safeName = name.length > 26 ? name.slice(0, 25) + "\u2026" : name;
+      ctx.fillText(safeName, pad + 12, ry + 24);
+      ctx.fillStyle = "#52525B";
+      ctx.font = "600 12px sans-serif";
+      ctx.fillText(subInfo, pad + 12, ry + 45);
+
+      for (let d = 0; d < 7; d++) {
+        const cx = pad + colNameW + d * colDayW;
+        ctx.strokeStyle = "#E4E4E7";
+        ctx.strokeRect(cx, ry, colDayW, rowH);
+
+        const sh = shifts[d];
+        const pal = stylePalette[(sh && sh.style) || "st-libre"] || stylePalette["st-custom"];
+        rr(cx + 8, ry + 7, colDayW - 16, rowH - 14, 9);
+        ctx.fillStyle = pal.bg;
+        ctx.fill();
+        ctx.strokeStyle = pal.bd;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = pal.fg;
+        if (!sh || sh.type === "LIBRE") {
+          ctx.font = "bold 13px sans-serif";
+          ctx.fillText("LIBRE", cx + colDayW / 2, ry + rowH / 2);
+        } else if (sh.type === "PERMISO") {
+          ctx.font = "bold 12px sans-serif";
+          const lbl = (sh.label || "PERMISO").slice(0, 18);
+          ctx.fillText(lbl, cx + colDayW / 2, ry + rowH / 2);
+        } else {
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText(sh.start + " \u2013 " + sh.end, cx + colDayW / 2, ry + 25);
+          ctx.font = "600 11px sans-serif";
+          ctx.fillText(sh.label + " (" + calcShiftHours(sh) + "h)", cx + colDayW / 2, ry + 45);
+        }
+      }
+    }
+
+    y = drawTableHeader("PERSONAL BASE", y);
+    state.employees.forEach((emp, i) => {
+      const hrs = calcEmployeeWeeklyHours(emp.id, state.schedule);
+      const roleTxt = emp.role === "cajero" ? "Cajero" : "Maestro Masa";
+      const sub = roleTxt + " \u00b7 " + hrs + "h / " + emp.targetHours + "h" + (emp.isExternal ? " \u00b7 Apoyo" : "");
+      drawRow(emp.name, sub, state.schedule[emp.id] || [], y, i);
+      y += rowH;
+    });
+
+    ctx.fillStyle = "#F4F4F5";
+    ctx.fillRect(pad, y, colNameW + colDayW * 7, footerH);
+    ctx.strokeStyle = "#D4D4D8";
+    ctx.strokeRect(pad, y, colNameW, footerH);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#18181B";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText("RESUMEN COBERTURA", pad + 12, y + footerH / 2);
+
+    const cashiers = state.employees.filter(e => e.role === "cajero");
+    const doughs = state.employees.filter(e => e.role === "masa");
+    ctx.textAlign = "center";
+    for (let d = 0; d < 7; d++) {
+      const cx = pad + colNameW + d * colDayW;
+      ctx.strokeStyle = "#D4D4D8";
+      ctx.strokeRect(cx, y, colDayW, footerH);
+      const cWork = cashiers.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
+      const mWork = doughs.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
+      const closeAll = state.employees.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
+      ctx.fillStyle = "#27272A";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(cWork + " Caj \u00b7 " + mWork + " Masa", cx + colDayW / 2, y + 15);
+      ctx.fillStyle = "#991B1B";
+      ctx.fillText("Cierre: " + closeAll + " base (+Sup)", cx + colDayW / 2, y + 32);
+    }
+    y += footerH + gap;
+
+    y = drawTableHeader("GERENCIA Y SUPERVISI\u00d3N", y);
+    state.management.forEach((m, i) => {
+      const hrs = m.shifts.reduce((acc, s) => acc + calcShiftHours(s), 0);
+      drawRow(m.name, "Referencia \u00b7 " + hrs + "h / " + m.targetHours + "h", m.shifts, y, i);
+      y += rowH;
+    });
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const base64 = dataUrl.split(",")[1];
+    const filename = "Horarios_PizzaHut_Semana" + state.weekNumber + "_V" + state.variantNumber + ".png";
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.exportPng === "function") {
+      window.AndroidBridge.exportPng(filename, base64);
+      showToast("Generando foto de horarios...");
+    } else {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("Foto PNG descargada");
+    }
+  } catch (err) {
+    alert("Error al generar foto: " + err.message);
   }
 }
 
@@ -2222,17 +2531,24 @@ function renderBaseTable() {
   const cashiers = state.employees.filter(e => e.role === "cajero");
   const doughs = state.employees.filter(e => e.role === "masa");
   for (let d = 0; d < 7; d++) {
-    const isPeak = (d >= 4) || state.specialDays[d];
     const cWork = cashiers.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
     const mWork = doughs.filter(e => state.schedule[e.id] && state.schedule[e.id][d] && state.schedule[e.id][d].type === "WORK").length;
     const cClose = cashiers.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
     const mClose = doughs.filter(e => state.schedule[e.id] && isClosingShift(state.schedule[e.id][d])).length;
-
-    const ok = isPeak ? (cWork >= 2 && mClose >= 2) : (cWork >= 1 && mWork >= 1 && (cClose + mClose) >= 2);
+    const totClose = cClose + mClose;
+    let ok = false;
+    if (d === 5) {
+      ok = cWork >= 1 && mClose >= 1 && totClose >= 2 && totClose <= 3;
+    } else if (d === 6) {
+      ok = cWork >= 1 && mClose >= 1 && totClose === 2;
+    } else {
+      const isPeak = (d === 4) || state.specialDays[d];
+      ok = isPeak ? (cWork >= 2 && mClose >= 2) : (cWork >= 1 && mWork >= 1 && totClose >= 2);
+    }
     covHtml += `
       <td class="${ok ? "cov-ok" : "cov-bad"}">
-        ${cWork} Caj · ${mWork} Masa<br/>
-        Cierre: ${cClose}C + ${mClose}M (+Sup)
+        ${cWork} Caj &middot; ${mWork} Masa<br/>
+        Cierre: ${totClose} (${cClose}C+${mClose}M)
       </td>
     `;
   }
